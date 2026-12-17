@@ -7,7 +7,7 @@ Fontes em português brasileiro para o [Aidoku](https://aidoku.app/), compiladas
 | ID                  | Nome         | Versão | Idioma | Status                                                         |
 | ------------------- | ------------ | ------ | ------ | -------------------------------------------------------------- |
 | `pt-br.mangaflix`   | MangaFlix    | v5     | pt-BR  | ![estável](https://img.shields.io/badge/estável-green)         |
-| `pt-br.tsundoku`    | Tsundoku     | v9     | pt-BR  | ![em teste](https://img.shields.io/badge/em%20teste-yellow)    |
+| `pt-br.tsundoku`    | Tsundoku     | v9     | pt-BR  | ![estável](https://img.shields.io/badge/em%20teste-yellow)     |
 | `pt-br.ninjacomics` | Ninja Comics | v3     | pt-BR  | ![em teste](https://img.shields.io/badge/em%20teste-yellow)    |
 | `pt-br.lermangas`   | Ler Mangas   | v3     | pt-BR  | ![indisponível](https://img.shields.io/badge/indisponível-red) |
 | `pt-br.mangalivre`  | Manga Livre  | v1     | pt-BR  | ![em teste](https://img.shields.io/badge/em%20teste-yellow)    |
@@ -19,10 +19,10 @@ Fontes em português brasileiro para o [Aidoku](https://aidoku.app/), compiladas
 
 ## Como usar
 
-Em um dispositivo com o Aidoku (0.7+) instalado, acesse a settings e, na página source lists adicione `https://blazertweaks.github.io/aidoku-pt-br-sources/index.min.json`.
+Em um dispositivo com o Aidoku (0.7+) instalado, acesse a settings e, na página source lists adicione `https://ivuia.github.io/aidoku-pt-br-sources/index.min.json`.
 
 ## Disclaimer
 
 This project does not have any affiliation with the content providers nor the Aidoku application.
 
-If you own either a content provider or content that is hosted on one of the content providers that a source is offered for and wish not to have the source be made available on this repo, please contact us or [create a new issue](https://github.com/blazerTweaks/aidoku-pt-br-sources/issues) to let us know and we will remove it.
+If you own either a content provider or content that is hosted on one of the content providers that a source is offered for and wish not to have the source be made available on this repo, please contact us or [create a new issue](https://github.com/ivuia/aidoku-pt-br-sources/issues) to let us know and we will remove it.
