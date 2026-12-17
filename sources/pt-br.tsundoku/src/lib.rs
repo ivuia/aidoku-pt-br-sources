@@ -313,19 +313,37 @@ fn get_image_pages(html: &Document) -> Result<Vec<Page>> {
 }
 
 fn get_novel_pages(html: &Document) -> Result<Vec<Page>> {
-	if let Some(content) = html.select_first("#readerarea").and_then(|e| e.text()) {
-		let clean = content.trim();
-		let clean = if let Some(pos) = clean.find("Agradecimentos") {
-			clean[..pos].trim()
-		} else {
-			clean
-		};
-		if clean.len() > 50 {
-			return Ok(vec![Page {
-				content: PageContent::Text(clean.to_string()),
-				..Default::default()
-			}]);
+	// Um parágrafo por `<p>`, separados por linha em branco; para no parágrafo
+	// de agradecimentos que o site acrescenta ao fim do capítulo.
+	let mut paragraphs: Vec<String> = Vec::new();
+	if let Some(items) = html.select("#readerarea p") {
+		for p in items {
+			let text = p.text().unwrap_or_default();
+			let text = text.trim();
+			if text.is_empty() {
+				continue;
+			}
+			if text.starts_with("Agradecimentos") {
+				break;
+			}
+			paragraphs.push(text.to_string());
 		}
+	}
+
+	let content = if paragraphs.is_empty() {
+		html.select_first("#readerarea")
+			.and_then(|e| e.text())
+			.map(|t| t.trim().to_string())
+			.unwrap_or_default()
+	} else {
+		paragraphs.join("\n\n")
+	};
+
+	if content.len() > 50 {
+		return Ok(vec![Page {
+			content: PageContent::Text(content),
+			..Default::default()
+		}]);
 	}
 	get_image_pages(html)
 }
@@ -394,7 +412,25 @@ impl Source for Tsundoku {
 		let url = format!("{}/manga/{}/", BASE_URL, slug);
 		let html = request(&url)?.html()?;
 
-		manga.url = Some(url.clone());
+		// O tipo (Mangá, Novel...) é lido sempre: fica na URL para o `get_page_list`
+		// saber se é novel, e decide se cria os capítulos "(Ilust.)".
+		let mut manga_type = String::new();
+		if let Some(items) = html.select(".tsinfo .imptdt") {
+			for item in items {
+				if item.text().unwrap_or_default().contains("Tipo") {
+					if let Some(t) = item.select_first("a").and_then(|e| e.text()) {
+						manga_type = t.trim().to_string();
+					}
+				}
+			}
+		}
+		let is_novel = manga_type.to_lowercase().contains("novel");
+
+		manga.url = Some(if manga_type.is_empty() {
+			url.clone()
+		} else {
+			format!("{}?type={}", url, encode_uri_component(&manga_type))
+		});
 
 		if needs_details {
 			if let Some(title) = html
@@ -418,7 +454,6 @@ impl Source for Tsundoku {
 				manga.description = Some(desc);
 			}
 
-			let mut manga_type = String::new();
 			if let Some(items) = html.select(".tsinfo .imptdt") {
 				for item in items {
 					let label = item.text().unwrap_or_default();
@@ -430,10 +465,6 @@ impl Source for Tsundoku {
 								_ => MangaStatus::Unknown,
 							};
 						}
-					} else if label.contains("Tipo") {
-						if let Some(t) = item.select_first("a").and_then(|e| e.text()) {
-							manga_type = t;
-						}
 					}
 				}
 			}
@@ -443,10 +474,6 @@ impl Source for Tsundoku {
 				if !tags.is_empty() {
 					manga.tags = Some(tags);
 				}
-			}
-
-			if !manga_type.is_empty() {
-				manga.url = Some(format!("{}?type={}", url, encode_uri_component(&manga_type)));
 			}
 		}
 
@@ -496,7 +523,7 @@ impl Source for Tsundoku {
 					});
 
 					let lower = raw.to_lowercase();
-					if lower.contains("vol.") && !lower.contains("ilust") {
+					if is_novel && lower.contains("vol.") && !lower.contains("ilust") {
 						chapters.push(Chapter {
 							key: format!("{}#images", href),
 							volume_number: volume,

@@ -6,6 +6,7 @@ on:
     paths:
       - "sources/**"
       - "templates/**"
+      - "public/**"
       - ".github/workflows/build.yaml"
 
 concurrency:
@@ -25,6 +26,7 @@ jobs:
           workspaces: |
             sources/pt-br.lermangas
             sources/pt-br.mangaflix
+            sources/pt-br.mangalivre
             sources/pt-br.ninjacomics
             sources/pt-br.tsundoku
       - name: Cache aidoku-cli

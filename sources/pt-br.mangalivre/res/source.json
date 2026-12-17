@@ -1,0 +1,15 @@
+{
+	"info": {
+		"id": "pt-br.mangalivre",
+		"name": "Manga Livre",
+		"version": 1,
+		"url": "https://mangalivre.to",
+		"contentRating": 1,
+		"languages": ["pt-BR"]
+	},
+	"listings": [
+		{ "id": "latest", "name": "Últimos" },
+		{ "id": "popular", "name": "Populares" },
+		{ "id": "new", "name": "Novos" }
+	]
+}
