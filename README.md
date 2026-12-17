@@ -10,6 +10,7 @@ Fontes em português brasileiro para o [Aidoku](https://aidoku.app/), compiladas
 | `pt-br.tsundoku`    | Tsundoku     | v9     | pt-BR  | ![em teste](https://img.shields.io/badge/em%20teste-yellow)    |
 | `pt-br.ninjacomics` | Ninja Comics | v3     | pt-BR  | ![em teste](https://img.shields.io/badge/em%20teste-yellow)    |
 | `pt-br.lermangas`   | Ler Mangas   | v3     | pt-BR  | ![indisponível](https://img.shields.io/badge/indisponível-red) |
+| `pt-br.mangalivre`  | Manga Livre  | v1     | pt-BR  | ![em teste](https://img.shields.io/badge/em%20teste-yellow)    |
 
 - **estável**: funcionando e testada no app.
 - **em teste**: corrigida e verificada contra o site, aguardando teste no app.
