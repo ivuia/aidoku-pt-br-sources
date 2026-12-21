@@ -55,6 +55,116 @@ main p code {
   font-size: 0.7em;
 }
 
+/* COPIAR ENDEREÇO
+   Desktop: o campo inteiro é clicável e o ícone só aparece no hover.
+   Toque (pointer: coarse): o botão "Copiar" fica sempre visível. */
+.copy-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  background: #161616;
+  border: 1px solid #2a2a2a;
+  border-radius: 8px;
+  color: #ffffffc4;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.copy-field code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
+}
+
+.copy-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 0.8rem;
+  font-weight: 500;
+  opacity: 0;
+  transition:
+    opacity 0.15s,
+    color 0.15s;
+}
+
+.copy-hint svg {
+  width: 16px;
+  height: 16px;
+}
+
+.copy-label,
+.copy-hint .icon-check {
+  display: none;
+}
+
+.copy-field:hover,
+.copy-field:focus-visible {
+  border-color: #3a3a3a;
+  background: #1a1a1a;
+  outline: none;
+}
+
+.copy-field:focus-visible {
+  border-color: #eb2549;
+}
+
+.copy-field:hover .copy-hint,
+.copy-field:focus-visible .copy-hint {
+  opacity: 1;
+}
+
+/* Depois de copiar: check verde e "Copiado!" por alguns segundos. */
+.copy-field.copied {
+  border-color: rgba(34, 197, 94, 0.5);
+}
+
+.copy-field.copied .copy-hint {
+  opacity: 1;
+  color: #4ade80;
+}
+
+.copy-field.copied .icon-copy {
+  display: none;
+}
+
+.copy-field.copied .icon-check,
+.copy-field.copied .copy-label {
+  display: inline;
+}
+
+@media (pointer: coarse) {
+  .copy-hint {
+    opacity: 1;
+    padding-left: 0.6rem;
+    border-left: 1px solid #2a2a2a;
+    color: #fff;
+  }
+
+  .copy-label {
+    display: inline;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .container {
   display: flex;
   flex-direction: column;
@@ -280,4 +390,22 @@ main p code {
 
 .social a:hover svg {
   fill: #fff;
+}
+
+/* Celular: o ícone do GitHub sai do canto fixo da tela e fica na linha do
+   título, rolando junto com a página. */
+@media (max-width: 640px) {
+  header h1 {
+    padding-top: 2.5rem;
+    padding-right: 3rem;
+  }
+
+  .social {
+    position: absolute;
+    /* Centralizado na primeira linha do título (40px de fonte, ~48px de linha). */
+    top: calc(2.5rem + 8px);
+    right: 1.5rem;
+    width: 32px;
+    height: 32px;
+  }
 }

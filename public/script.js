@@ -124,5 +124,61 @@ async function loadSources() {
   }
 }
 
+// Copiar o endereço da lista: clique no campo (desktop) ou no botão "Copiar" (celular).
+async function copyText(text) {
+  try {
+    // Alguns navegadores deixam o pedido pendurado esperando permissão em vez
+    // de recusar; depois de 1 s, segue para o método antigo.
+    await Promise.race([
+      navigator.clipboard.writeText(text),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 1000)),
+    ]);
+    return true;
+  } catch {
+    // Sem a API de área de transferência (ex.: página fora de HTTPS):
+    // seleciona um campo temporário e usa o comando antigo.
+    const field = document.createElement("textarea");
+    field.value = text;
+    field.setAttribute("readonly", "");
+    field.style.position = "fixed";
+    field.style.opacity = "0";
+    document.body.appendChild(field);
+    field.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {}
+    field.remove();
+    return ok;
+  }
+}
+
+function setupCopyField() {
+  const button = document.getElementById("copy-field");
+  const label = button.querySelector(".copy-label");
+  const status = document.getElementById("copy-status");
+  const url = button.querySelector("code").textContent.trim();
+  let timer;
+
+  button.addEventListener("click", async () => {
+    const ok = await copyText(url);
+    if (!ok) {
+      // Não deu para copiar: deixa o endereço selecionado para copiar à mão.
+      window.getSelection().selectAllChildren(button.querySelector("code"));
+      return;
+    }
+    button.classList.add("copied");
+    label.textContent = "Copiado!";
+    status.textContent = "Endereço copiado.";
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      button.classList.remove("copied");
+      label.textContent = "Copiar";
+      status.textContent = "";
+    }, 2000);
+  });
+}
+
 lucide.createIcons();
+setupCopyField();
 loadSources();

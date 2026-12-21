@@ -37,9 +37,21 @@
         Adicione esse repositório dentro da lista de fontes do Aidoku na aba
         <strong>settings</strong> e, na página <strong>source lists</strong>,
         insira:
-        <code
-          >https://ivuia.github.io/aidoku-pt-br-sources/index.min.json</code
+        <button
+          type="button"
+          class="copy-field"
+          id="copy-field"
+          title="Copiar endereço"
+          aria-label="Copiar o endereço da lista de fontes"
         >
+          <code>https://ivuia.github.io/aidoku-pt-br-sources/index.min.json</code>
+          <span class="copy-hint" aria-hidden="true">
+            <i data-lucide="copy" class="icon-copy"></i>
+            <i data-lucide="check" class="icon-check"></i>
+            <span class="copy-label">Copiar</span>
+          </span>
+        </button>
+        <span class="sr-only" id="copy-status" aria-live="polite"></span>
       </p>
       <div class="container">
         <label for="search">Buscar</label>
