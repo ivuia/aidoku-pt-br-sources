@@ -140,6 +140,16 @@ jobs:
       - name: Build source list
         run: aidoku build sources/*/package.aix --name "Aidoku PT-BR Sources"
 
+      # O GitHub Pages deixa os navegadores guardarem CSS/JS por 10 min: sem uma
+      # versão no endereço, um index.html novo pode carregar o styles.css antigo.
+      - name: Version site assets
+        run: |
+          set -euo pipefail
+          version="${GITHUB_SHA::7}"
+          sed -i -E "s/(href|src)=\"(styles\.css|script\.js)\"/\1=\"\2?v=${version}\"/" public/index.html
+          grep -q "styles.css?v=${version}" public/index.html
+          grep -q "script.js?v=${version}" public/index.html
+
       - name: Deploy to GitHub Pages
         uses: JamesIves/github-pages-deploy-action@v4.7.2
         if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
