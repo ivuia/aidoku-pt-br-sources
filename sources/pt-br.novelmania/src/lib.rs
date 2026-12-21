@@ -18,6 +18,7 @@ use aidoku::{
 };
 use serde::Deserialize;
 
+mod home;
 mod markdown;
 
 const BASE_URL: &str = "https://novelmania.com.br";
@@ -102,6 +103,7 @@ struct Novel {
 #[derive(Deserialize)]
 struct LatestChapter {
 	novel: Novel,
+	chapter: Option<ApiChapter>,
 }
 
 #[derive(Deserialize)]
@@ -513,7 +515,7 @@ impl DeepLinkHandler for NovelMania {
 	}
 }
 
-register_source!(NovelMania, ListingProvider, DeepLinkHandler);
+register_source!(NovelMania, Home, ListingProvider, DeepLinkHandler);
 
 #[cfg(test)]
 mod tests {

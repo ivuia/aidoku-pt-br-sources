@@ -2,7 +2,7 @@
 	"info": {
 		"id": "pt-br.novelmania",
 		"name": "Novel Mania",
-		"version": 1,
+		"version": 2,
 		"url": "https://novelmania.com.br",
 		"contentRating": 1,
 		"languages": ["pt-BR"],

@@ -25,6 +25,7 @@ use aidoku::{
 };
 use serde::Deserialize;
 
+mod home;
 mod pdf;
 mod turnstile;
 
@@ -488,7 +489,13 @@ impl WebLoginHandler for MangaDash {
 	}
 }
 
-register_source!(MangaDash, ListingProvider, DeepLinkHandler, WebLoginHandler);
+register_source!(
+	MangaDash,
+	Home,
+	ListingProvider,
+	DeepLinkHandler,
+	WebLoginHandler
+);
 
 #[cfg(test)]
 mod tests {
