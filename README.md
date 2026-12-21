@@ -7,7 +7,7 @@ Fontes em português brasileiro para o [Aidoku](https://aidoku.app/), compiladas
 | ID                  | Nome         | Versão | Idioma | Status                                                         |
 | ------------------- | ------------ | ------ | ------ | -------------------------------------------------------------- |
 | `pt-br.mangaflix`   | MangaFlix    | v5     | pt-BR  | ![estável](https://img.shields.io/badge/estável-green)         |
-| `pt-br.tsundoku`    | Tsundoku     | v12    | pt-BR  | ![estável](https://img.shields.io/badge/estável-green)         |
+| `pt-br.tsundoku`    | Tsundoku     | v12    | pt-BR  | ![instável](https://img.shields.io/badge/instável-orange)      |
 | `pt-br.ninjacomics` | Ninja Comics | v4     | pt-BR  | ![indisponível](https://img.shields.io/badge/indisponível-red) |
 | `pt-br.lermangas`   | Ler Mangas   | v4     | pt-BR  | ![indisponível](https://img.shields.io/badge/indisponível-red) |
 | `pt-br.mangalivre`  | Manga Livre  | v3     | pt-BR  | ![estável](https://img.shields.io/badge/estável-green)         |
