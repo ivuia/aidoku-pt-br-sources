@@ -12,6 +12,7 @@ Fontes em português brasileiro para o [Aidoku](https://aidoku.app/), compiladas
 | `pt-br.lermangas`   | Ler Mangas   | v3     | pt-BR  | ![indisponível](https://img.shields.io/badge/indisponível-red) |
 | `pt-br.mangalivre`  | Manga Livre  | v1     | pt-BR  | ![em teste](https://img.shields.io/badge/em%20teste-yellow)    |
 | `pt-br.mangafire`   | MangaFire    | v1     | pt-BR  | ![em teste](https://img.shields.io/badge/em%20teste-yellow)    |
+| `pt-br.mangadash`   | MangáDash    | v1     | pt-BR  | ![em teste](https://img.shields.io/badge/em%20teste-yellow)    |
 
 - **estável**: funcionando e testada no app.
 - **em teste**: corrigida e verificada contra o site, aguardando teste no app.

@@ -1,0 +1,19 @@
+[
+	{
+		"type": "group",
+		"title": "Conta",
+		"items": [
+			{
+				"type": "login",
+				"key": "login",
+				"title": "Entrar no MangáDash",
+				"logoutTitle": "Sair",
+				"method": "web",
+				"url": "https://mangadash.net/auth/login",
+				"clearCookiesOnLogOut": true,
+				"refreshes": ["content"]
+			}
+		],
+		"footer": "Capítulos +18 só abrem com login e com \"Conteúdo Adulto (+18)\" ativado em Perfil > Configurações > Preferências no site."
+	}
+]

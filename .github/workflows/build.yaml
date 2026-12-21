@@ -25,6 +25,7 @@ jobs:
         with:
           workspaces: |
             sources/pt-br.lermangas
+            sources/pt-br.mangadash
             sources/pt-br.mangafire
             sources/pt-br.mangaflix
             sources/pt-br.mangalivre
