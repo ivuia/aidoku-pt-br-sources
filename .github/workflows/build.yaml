@@ -86,11 +86,12 @@ jobs:
             echo "::endgroup::"
           done
 
-          # Templates usados pelas fontes: formatação e clippy.
-          for crate in templates/madara; do
+          # Templates usados pelas fontes: formatação, clippy e testes.
+          for crate in templates/madara templates/mangathemesia; do
             echo "::group::$crate"
             (cd "$crate" && cargo fmt --check) || fail "$crate" "Formatação" "Rode cargo fmt em $crate."
             (cd "$crate" && cargo clippy --target wasm32-unknown-unknown -- -D warnings) || fail "$crate" "Clippy" "Corrija os avisos do clippy em $crate."
+            (cd "$crate" && cargo test) || fail "$crate" "Testes" "Há testes falhando em $crate."
             echo "::endgroup::"
           done
 

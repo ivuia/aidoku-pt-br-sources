@@ -70,8 +70,8 @@ THEMES = [
     Theme(
         id="mangathemesia",
         name="MangaThemesia / MangaReader (WordPress)",
-        template=None,
-        tested=False,
+        template="mangathemesia",
+        tested=True,
         signals=[
             (r"wp-content/themes/(mangareader|mangastream|mangathemesia)", 5, "pasta do tema"),
             (r"ts_reader", 4, "leitor ts_reader"),
@@ -80,7 +80,6 @@ THEMES = [
             (r'class="bixbox', 2, "blocos .bixbox"),
             (r'class="utao|class="uta"', 1, "lista .utao"),
         ],
-        note="É o tema da Tsundoku, que hoje é uma fonte feita à mão; dá para virar template.",
     ),
     Theme(
         id="madtheme",
@@ -249,11 +248,18 @@ def language(body: str) -> str | None:
     return meta(body, r"<html[^>]*\slang=\"([^\"]+)\"")
 
 
-def madara_source_path(body: str, base_url: str) -> str:
+# Onde fica o link da obra nos cards de cada tema.
+CARD_LINKS = {
+    "madara": r'post-title[^>]*>\s*(?:<h\d[^>]*>\s*)?<a[^>]+href="([^"]+)"',
+    "mangathemesia": r'class="bsx"[^>]*>\s*<a[^>]+href="([^"]+)"',
+}
+
+
+def source_path(body: str, base_url: str, theme: str) -> str:
     """Caminho das obras: o primeiro segmento dos links dos cards (ex.: manga, obra)."""
     host = re.escape(urllib.parse.urlsplit(base_url).netloc)
     counter: Counter[str] = Counter()
-    for match in re.finditer(r'post-title[^>]*>\s*(?:<h\d[^>]*>\s*)?<a[^>]+href="([^"]+)"', body):
+    for match in re.finditer(CARD_LINKS[theme], body):
         href = match.group(1)
         found = re.match(rf"^(?:https?://{host})?/([^/?#\"]+)/[^/?#\"]+/?$", href)
         if found and found.group(1).lower() not in NOT_SOURCE_PATHS:
@@ -292,8 +298,8 @@ def detect_html(body: str, base_url: str) -> Result:
         result.template = theme.template
         result.template_tested = theme.tested
         result.note = theme.note
-        if theme.id == "madara":
-            suggestion["source_path"] = madara_source_path(body, base_url)
+        if theme.id in CARD_LINKS:
+            suggestion["source_path"] = source_path(body, base_url, theme.id)
     result.suggestion = suggestion
     return result
 

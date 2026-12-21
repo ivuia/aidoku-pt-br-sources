@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Gera uma fonte nova a partir do link de um site Madara.
+"""Gera uma fonte nova a partir do link de um site Madara ou MangaThemesia.
 
 Passos:
-  1. Descobre o tema com o detector (`detect_theme.py`); só segue com Madara em português.
+  1. Descobre o tema com o detector (`detect_theme.py`); só segue com um tema que
+     tem template testado (ver `THEMES`) e site em português.
   2. Testa o site pelo mesmo caminho do template: lista, obra, capítulos e imagens.
-  3. Cria `sources/pt-br.<id>/` a partir da estrutura das fontes Madara.
+  3. Cria `sources/pt-br.<id>/` a partir da estrutura de uma fonte do mesmo tema.
   4. Acrescenta a fonte ao `.github/health-check.json` e ao README, como "em teste".
 
 Uso:
@@ -40,17 +41,48 @@ ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ROOT / "sources"
 HEALTH_CHECK = ROOT / ".github" / "health-check.json"
 README = ROOT / "README.md"
-# Fonte Madara de onde vêm o Cargo.lock e o .cargo/config.toml.
-REFERENCE = SOURCES / "pt-br.mangalivre"
 ICON_SIZE = 128
 TIMEOUT = 30
-# Mesmo User-Agent do template Madara.
+# Mesmo User-Agent dos templates.
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 )
-ADULT_WORDS = re.compile(r"hentai|\+18|18\+|adult|adulto|ecchi|smut|nsfw", re.I)
+# Sinais fortes de site adulto (18+) e gêneros que quase todo site lista no menu (17+).
+ADULT_WORDS = re.compile(r"hentai|\+18\b|\b18\+|nsfw|pornô|porn\b", re.I)
+SUGGESTIVE_WORDS = re.compile(r"ecchi|adulto|adult\b|smut|mature", re.I)
 BADGE_TESTING = "![em teste](https://img.shields.io/badge/em%20teste-yellow)"
+
+
+@dataclass(frozen=True)
+class ThemeInfo:
+    # Crate do template e o tipo que envolve a fonte (ex.: madara::Madara).
+    crate: str
+    wrapper: str
+    # Fonte do mesmo tema de onde vêm o Cargo.toml, o Cargo.lock e o .cargo/config.toml.
+    reference: str
+    # Lista usada no teste e na verificação diária ({path} = caminho das obras).
+    list_path: str
+    # Trecho que a verificação diária espera na lista.
+    marker: str
+
+
+THEMES = {
+    "madara": ThemeInfo(
+        crate="madara",
+        wrapper="Madara",
+        reference="pt-br.mangalivre",
+        list_path="/{path}/?m_orderby=latest",
+        marker="page-item-detail",
+    ),
+    "mangathemesia": ThemeInfo(
+        crate="mangathemesia",
+        wrapper="MangaThemesia",
+        reference="pt-br.tsundoku",
+        list_path="/{path}/?order=update",
+        marker='class="bsx"',
+    ),
+}
 
 
 class Failure(Exception):
@@ -115,7 +147,7 @@ def absolute(base_url: str, href: str) -> str:
     return urllib.parse.urljoin(base_url + "/", href)
 
 
-def smoke_test(base_url: str, source_path: str, report: Report) -> None:
+def smoke_madara(base_url: str, source_path: str, report: Report) -> None:
     listing = f"{base_url}/{source_path}/?m_orderby=latest"
     status, html = text(listing, referer=base_url)
     cards = len(re.findall(r'class="[^"]*\b(page-item-detail|c-tabs-item__content)\b', html))
@@ -170,6 +202,57 @@ def smoke_test(base_url: str, source_path: str, report: Report) -> None:
     report.step(True, f"Capítulo `{chapter}`: {images} imagens")
 
 
+def smoke_mangathemesia(base_url: str, source_path: str, report: Report) -> None:
+    listing = f"{base_url}/{source_path}/?order=update"
+    status, html = text(listing, referer=base_url)
+    cards = len(re.findall(r'class="bsx"', html))
+    if status != 200 or not cards:
+        report.step(False, f"Lista `{listing}`: HTTP {status}, {cards} obras")
+        raise Failure("a lista de obras não carregou; o caminho das obras pode ser outro (use --caminho)")
+    report.step(True, f"Lista `{listing}`: {cards} obras")
+
+    manga = first_href(html, r'class="bsx"[^>]*>\s*<a[^>]+href="([^"]+)"')
+    if not manga:
+        report.step(False, "Nenhum link de obra na lista")
+        raise Failure("não achei o link das obras na lista")
+    manga = absolute(base_url, manga)
+    status, page = text(manga, referer=listing)
+    if status != 200:
+        report.step(False, f"Obra `{manga}`: HTTP {status}")
+        raise Failure("a página da obra não abriu")
+    chapters_html = page[page.find('id="chapterlist"'):] if 'id="chapterlist"' in page else ""
+    count = len(re.findall(r"<li\b", chapters_html.split("</ul>")[0])) if chapters_html else 0
+    if not count:
+        report.step(False, f"Obra `{manga}`: nenhum capítulo")
+        raise Failure("a obra abriu, mas os capítulos não foram encontrados")
+    report.step(True, f"Obra `{manga}`: {count} capítulos")
+
+    chapter = first_href(chapters_html, r'<a[^>]+href="([^"]+)"')
+    if not chapter:
+        report.warn("Não achei o link do primeiro capítulo para testar as imagens.")
+        return
+    chapter = absolute(base_url, chapter)
+    status, reader = text(chapter, referer=manga)
+    script = reader[reader.find("ts_reader.run"):] if "ts_reader.run" in reader else ""
+    images = len(re.findall(r'"https?:\\?/\\?/[^"]+"', script.split("]", 1)[0])) if script else 0
+    is_novel = re.search(r'id="readerarea"[^>]*novelarea', reader) is not None
+    if status == 200 and is_novel:
+        report.step(True, f"Capítulo `{chapter}`: novel (texto)")
+        return
+    if not images:
+        images = len(re.findall(r"<img", reader[reader.find('id="readerarea"'):][:200_000])) \
+            if 'id="readerarea"' in reader else 0
+    if status != 200 or not images:
+        report.step(False, f"Capítulo `{chapter}`: HTTP {status}, {images} imagens")
+        report.warn("O capítulo não trouxe imagens: o site pode usar leitor próprio ou "
+                    "exigir login. Teste no app antes de aprovar.")
+        return
+    report.step(True, f"Capítulo `{chapter}`: {images} imagens")
+
+
+SMOKE_TESTS = {"madara": smoke_madara, "mangathemesia": smoke_mangathemesia}
+
+
 # ---------------------------------------------------------------------------
 # Arquivos da fonte
 # ---------------------------------------------------------------------------
@@ -220,18 +303,19 @@ def make_icon(source: str, destination: Path) -> tuple[int, int]:
     return image.size
 
 
-def write_source(folder: Path, *, crate: str, struct: str, source_id: str, name: str,
-                 base_url: str, source_path: str, rating: int) -> None:
+def write_source(folder: Path, *, theme: ThemeInfo, crate: str, struct: str, source_id: str,
+                 name: str, base_url: str, source_path: str, rating: int) -> None:
+    reference = SOURCES / theme.reference
     (folder / ".cargo").mkdir(parents=True)
     (folder / "res").mkdir()
     (folder / "src").mkdir()
 
-    shutil.copy(REFERENCE / ".cargo" / "config.toml", folder / ".cargo" / "config.toml")
-    cargo = (REFERENCE / "Cargo.toml").read_text(encoding="utf-8")
+    shutil.copy(reference / ".cargo" / "config.toml", folder / ".cargo" / "config.toml")
+    cargo = (reference / "Cargo.toml").read_text(encoding="utf-8")
     cargo = re.sub(r'^name = ".*"$', f'name = "{crate}"', cargo, count=1, flags=re.M)
     (folder / "Cargo.toml").write_text(cargo, encoding="utf-8", newline="\n")
-    lock = (REFERENCE / "Cargo.lock").read_text(encoding="utf-8")
-    reference_crate = re.search(r'^name = "(.*)"$', (REFERENCE / "Cargo.toml").read_text(
+    lock = (reference / "Cargo.lock").read_text(encoding="utf-8")
+    reference_crate = re.search(r'^name = "(.*)"$', (reference / "Cargo.toml").read_text(
         encoding="utf-8"), re.M).group(1)
     lock = lock.replace(f'name = "{reference_crate}"', f'name = "{crate}"')
     (folder / "Cargo.lock").write_text(lock, encoding="utf-8", newline="\n")
@@ -267,9 +351,9 @@ def write_source(folder: Path, *, crate: str, struct: str, source_id: str, name:
     path_line = "" if source_path == "manga" else f'\t\t\tsource_path: "{source_path}".into(),\n'
     lib = (
         "#![no_std]\n"
-        f"//! Fonte gerada automaticamente para {base_url} (tema Madara).\n"
+        f"//! Fonte gerada automaticamente para {base_url} (tema {theme.wrapper}).\n"
         "use aidoku::{Source, prelude::*};\n"
-        "use madara::{Impl, Madara, Params};\n"
+        f"use {theme.crate}::{{Impl, {theme.wrapper}, Params}};\n"
         "\n"
         f"struct {struct};\n"
         "\n"
@@ -287,17 +371,18 @@ def write_source(folder: Path, *, crate: str, struct: str, source_id: str, name:
         "\t}\n"
         "}\n"
         "\n"
-        f"register_source!(Madara<{struct}>, ListingProvider, DeepLinkHandler);\n"
+        f"register_source!({theme.wrapper}<{struct}>, ListingProvider, DeepLinkHandler);\n"
     )
     (folder / "src" / "lib.rs").write_text(lib, encoding="utf-8", newline="\n")
 
 
-def add_health_check(source_id: str, name: str, base_url: str, source_path: str) -> None:
+def add_health_check(theme: ThemeInfo, source_id: str, name: str, base_url: str,
+                     source_path: str) -> None:
     data = json.loads(HEALTH_CHECK.read_text(encoding="utf-8"))
     data[source_id] = {
         "name": name,
-        "url": f"{base_url}/{source_path}/?m_orderby=latest",
-        "html": "page-item-detail",
+        "url": base_url + theme.list_path.format(path=source_path),
+        "html": theme.marker,
     }
     data = dict(sorted(data.items()))
     HEALTH_CHECK.write_text(json.dumps(data, ensure_ascii=False, indent="\t") + "\n",
@@ -332,11 +417,14 @@ def generate(args: argparse.Namespace, report: Report) -> dict[str, object]:
     detected = detect_theme.detect(args.url)
     if detected.status != "ok":
         raise Failure(f"o site não pôde ser analisado: {detected.error}")
-    if detected.theme != "madara":
+    if detected.theme not in THEMES:
         if detected.theme_name:
-            raise Failure(f"o gerador só cria fontes Madara, e o site usa {detected.theme_name}")
+            supported = " e ".join(sorted(THEMES))
+            raise Failure(f"o gerador só cria fontes {supported}, e o site usa {detected.theme_name}")
         raise Failure("o site não usa nenhum tema conhecido; a fonte teria que ser feita à mão")
-    report.step(True, f"Tema Madara reconhecido ({detected.scores['madara']} pontos)")
+    theme = THEMES[detected.theme]
+    report.step(True, f"Tema {detected.theme_name} reconhecido "
+                      f"({detected.scores[detected.theme]} pontos)")
 
     suggestion = detected.suggestion
     base_url = str(suggestion["url"])
@@ -365,21 +453,27 @@ def generate(args: argparse.Namespace, report: Report) -> dict[str, object]:
         raise Failure(f"caminho das obras inválido: {source_path}")
 
     if not args.sem_teste:
-        smoke_test(base_url, source_path, report)
+        SMOKE_TESTS[detected.theme](base_url, source_path, report)
 
     if args.classificacao is not None:
         rating = args.classificacao
     else:
         _, home = text(base_url)
-        rating = 2 if ADULT_WORDS.search(home) else 0
-        if rating:
+        if ADULT_WORDS.search(home):
+            rating = 2
             report.warn("A página inicial menciona conteúdo adulto: classificação 18+ (NSFW). "
                         "Confira antes de aprovar.")
+        elif SUGGESTIVE_WORDS.search(home):
+            rating = 1
+            report.warn("O site tem gêneros como Ecchi ou Adulto: classificação 17+. "
+                        "Confira antes de aprovar.")
+        else:
+            rating = 0
 
     icon_source = args.icone or str(suggestion["icone"])
     folder.mkdir(parents=True)
     try:
-        write_source(folder, crate=crate, struct=struct_name(name), source_id=source_id,
+        write_source(folder, theme=theme, crate=crate, struct=struct_name(name), source_id=source_id,
                      name=name, base_url=base_url, source_path=source_path, rating=rating)
         original = make_icon(icon_source, folder / "res" / "icon.png")
     except BaseException:
@@ -390,7 +484,7 @@ def generate(args: argparse.Namespace, report: Report) -> dict[str, object]:
                     "pode ficar borrado.")
     report.step(True, f"Ícone gerado a partir de {icon_source}")
 
-    add_health_check(source_id, name, base_url, source_path)
+    add_health_check(theme, source_id, name, base_url, source_path)
     add_readme_row(source_id, name)
     report.step(True, f"Fonte criada em `sources/{source_id}`")
     return {
@@ -398,6 +492,7 @@ def generate(args: argparse.Namespace, report: Report) -> dict[str, object]:
         "nome": name,
         "url": base_url,
         "caminho": source_path,
+        "tema": detected.theme_name,
         "classificacao": rating,
         "pasta": f"sources/{source_id}",
     }
@@ -420,6 +515,7 @@ def summary(url: str, result: dict[str, object] | None, error: str | None,
             f"| ID | `{result['id']}` |",
             f"| Nome | {result['nome']} |",
             f"| Site | {result['url']} |",
+            f"| Tema | {result['tema']} |",
             f"| Caminho das obras | `{result['caminho']}` |",
             f"| Classificação | {RATINGS[int(result['classificacao'])]} |",
             "",
@@ -453,7 +549,7 @@ def parse_issue(body: str) -> tuple[str | None, str | None]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Gera uma fonte Madara a partir do link.")
+    parser = argparse.ArgumentParser(description="Gera uma fonte a partir do link do site.")
     parser.add_argument("url", nargs="?", help="link do site")
     parser.add_argument("--issue-env", action="store_true",
                         help="lê o link e o nome do texto da issue na variável ISSUE_BODY")

@@ -1,5 +1,5 @@
 name: Nova fonte
-# Gera uma fonte a partir do link de um site Madara e abre um pull request para revisão.
+# Gera uma fonte a partir do link de um site Madara ou MangaThemesia e abre um pull request para revisão.
 # Dispara quando alguém abre uma issue pelo formulário "Pedir uma fonte nova", ou à mão.
 on:
   issues:

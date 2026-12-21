@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Ao abrir a issue, um script confere o site. Se ele usar o tema **Madara** (WordPress), a fonte
+        Ao abrir a issue, um script confere o site. Se ele usar o tema **Madara** ou **MangaThemesia** (WordPress), a fonte
         é criada e testada automaticamente e vira um pull request para revisão. O resultado aparece
         aqui nos comentários em alguns minutos.
 
