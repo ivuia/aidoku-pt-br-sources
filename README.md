@@ -26,7 +26,7 @@ Em um dispositivo com o Aidoku (0.7+) instalado, acesse a settings e, na página
 
 ## Pedir um site novo
 
-1. Abra uma issue pelo formulário [**Pedir uma fonte nova**](https://github.com/ivuia/aidoku-pt-br-sources/issues/new?template=nova-fonte.yml).
+1. Abra uma issue pelo [**formulário**](https://github.com/ivuia/aidoku-pt-br-sources/issues/new?template=nova-fonte.yml).
 2. Cole o link do site e envie.
 3. Em alguns minutos, a resposta aparece nos comentários da issue.
 
