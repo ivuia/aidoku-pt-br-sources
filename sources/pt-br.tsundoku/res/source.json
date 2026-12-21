@@ -2,7 +2,7 @@
 	"info": {
 		"id": "pt-br.tsundoku",
 		"name": "Tsundoku",
-		"version": 10,
+		"version": 11,
 		"url": "https://tsundoku.com.br",
 		"contentRating": 1,
 		"languages": ["pt-BR"],

@@ -71,7 +71,8 @@ pub fn parse_status(text: &str) -> MangaStatus {
 	let s = text.to_lowercase();
 	if s.contains("complet") || s.contains("finaliz") || s.contains("conclu") {
 		MangaStatus::Completed
-	} else if s.contains("hiat") {
+	} else if s.contains("hiat") || s.contains("inativ") || s.contains("pausad") {
+		// "inativo" precisa vir antes do "ativo" abaixo.
 		MangaStatus::Hiatus
 	} else if s.contains("cancel") {
 		MangaStatus::Cancelled

@@ -71,11 +71,8 @@ fn parse_manga_list(html: &Document) -> Vec<Manga> {
 				.trim()
 				.to_string();
 
-			let manga_status = if status.contains("Completed") {
-				MangaStatus::Completed
-			} else {
-				MangaStatus::Ongoing
-			};
+			// O card só mostra o status quando a obra terminou; o resto vem dos detalhes.
+			let manga_status = parse_status(&status);
 
 			let url_with_type = if !manga_type.is_empty() {
 				format!(
@@ -278,6 +275,22 @@ fn has_next_page(html: &Document) -> bool {
 		.is_some()
 }
 
+/// Status em inglês (o que o site usa hoje) ou em português.
+fn parse_status(text: &str) -> MangaStatus {
+	let s = text.trim().to_lowercase();
+	if s.contains("complet") || s.contains("conclu") || s.contains("finaliz") {
+		MangaStatus::Completed
+	} else if s.contains("hiat") || s.contains("pausad") || s.contains("inativ") {
+		MangaStatus::Hiatus
+	} else if s.contains("cancel") || s.contains("dropped") {
+		MangaStatus::Cancelled
+	} else if s.contains("ongoing") || s.contains("andamento") || s.contains("lançamento") {
+		MangaStatus::Ongoing
+	} else {
+		MangaStatus::Unknown
+	}
+}
+
 fn is_novel_url(url: &str) -> bool {
 	url.to_lowercase().contains("type=") && url.to_lowercase().contains("novel")
 }
@@ -408,23 +421,18 @@ impl Source for Tsundoku {
 		page: i32,
 		_filters: Vec<FilterValue>,
 	) -> Result<MangaPageResult> {
-		let Some(q) = query.filter(|q| !q.trim().is_empty()) else {
-			return Ok(MangaPageResult {
-				entries: Vec::new(),
-				has_next_page: false,
-			});
+		let url = match query.as_deref().map(str::trim).filter(|q| !q.is_empty()) {
+			Some(q) => {
+				let page_path = if page > 1 {
+					format!("/page/{}", page)
+				} else {
+					String::new()
+				};
+				format!("{}{}/?s={}", BASE_URL, page_path, encode_uri_component(q))
+			}
+			// Busca vazia: todas as obras, das atualizadas mais recentemente.
+			None => format!("{}/manga/?order=update&page={}", BASE_URL, page),
 		};
-		let page_path = if page > 1 {
-			format!("/page/{}", page)
-		} else {
-			String::new()
-		};
-		let url = format!(
-			"{}{}/?s={}",
-			BASE_URL,
-			page_path,
-			encode_uri_component(q.trim())
-		);
 		let html = match request(&url)?.html() {
 			Ok(html) => html,
 			Err(_) if page > 1 => {
@@ -513,11 +521,7 @@ impl Source for Tsundoku {
 					if label.contains("Status")
 						&& let Some(status) = item.select_first("i").and_then(|e| e.text())
 					{
-						manga.status = match status.to_lowercase().as_str() {
-							s if s.contains("ongoing") => MangaStatus::Ongoing,
-							s if s.contains("completed") => MangaStatus::Completed,
-							_ => MangaStatus::Unknown,
-						};
+						manga.status = parse_status(&status);
 					}
 				}
 			}
@@ -710,3 +714,20 @@ impl DeepLinkHandler for Tsundoku {
 }
 
 register_source!(Tsundoku, ListingProvider, DeepLinkHandler);
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+	use aidoku_test::aidoku_test;
+
+	#[aidoku_test]
+	fn status_em_ingles_e_portugues() {
+		assert_eq!(parse_status("Ongoing"), MangaStatus::Ongoing);
+		assert_eq!(parse_status("Completed"), MangaStatus::Completed);
+		assert_eq!(parse_status("Hiatus"), MangaStatus::Hiatus);
+		assert_eq!(parse_status("Em andamento"), MangaStatus::Ongoing);
+		assert_eq!(parse_status("Concluído"), MangaStatus::Completed);
+		assert_eq!(parse_status("Cancelado"), MangaStatus::Cancelled);
+		assert_eq!(parse_status(""), MangaStatus::Unknown);
+	}
+}

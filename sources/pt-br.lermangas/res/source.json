@@ -2,7 +2,7 @@
 	"info": {
 		"id": "pt-br.lermangas",
 		"name": "Ler Mangas",
-		"version": 3,
+		"version": 4,
 		"url": "https://lermangas.me",
 		"contentRating": 1,
 		"languages": ["pt-BR"],
