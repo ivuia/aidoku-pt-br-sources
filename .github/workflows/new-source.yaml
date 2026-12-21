@@ -1,0 +1,179 @@
+name: Nova fonte
+# Gera uma fonte a partir do link de um site Madara e abre um pull request para revisão.
+# Dispara quando alguém abre uma issue pelo formulário "Pedir uma fonte nova", ou à mão.
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Link do site
+        required: true
+      nome:
+        description: Nome da fonte (opcional)
+        required: false
+
+concurrency:
+  group: nova-fonte-${{ github.event.issue.number || github.run_id }}
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+env:
+  CARGO_TERM_COLOR: always
+  # Mesma versão do build.yaml.
+  RUST_VERSION: "1.100.1"
+
+jobs:
+  generate:
+    name: Gerar a fonte
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.issue.title, '[Nova fonte]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Pillow
+        run: pip install --quiet pillow
+
+      # O texto da issue entra só por variável de ambiente, nunca direto no script.
+      - name: Generate source
+        id: generate
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          INPUT_URL: ${{ inputs.url }}
+          INPUT_NAME: ${{ inputs.nome }}
+        run: |
+          set -uo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "issues" ]]; then
+            args=(--issue-env)
+          else
+            args=("$INPUT_URL")
+            [[ -n "$INPUT_NAME" ]] && args+=(--nome "$INPUT_NAME")
+          fi
+          python .github/scripts/generate_source.py "${args[@]}" \
+            --resumo "$RUNNER_TEMP/resumo.md" --json "$RUNNER_TEMP/resultado.json"
+          ok="$(jq -r .ok "$RUNNER_TEMP/resultado.json")"
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          if [[ "$ok" == "true" ]]; then
+            echo "id=$(jq -r .id "$RUNNER_TEMP/resultado.json")" >> "$GITHUB_OUTPUT"
+          fi
+          cat "$RUNNER_TEMP/resumo.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.generate.outputs.ok == 'true'
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          targets: wasm32-unknown-unknown
+          components: clippy, rustfmt
+
+      - name: Cache Rust
+        if: steps.generate.outputs.ok == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: ${{ runner.os }}-cargo-new-source-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
+
+      - uses: ./.github/actions/install-aidoku
+        if: steps.generate.outputs.ok == 'true'
+        with:
+          packages: aidoku-cli
+
+      # As mesmas verificações do build.yaml; um PR aberto pelo GITHUB_TOKEN não dispara o build.
+      - name: Build and verify
+        id: build
+        if: steps.generate.outputs.ok == 'true'
+        env:
+          SOURCE_ID: ${{ steps.generate.outputs.id }}
+        run: |
+          set -euo pipefail
+          cd "sources/$SOURCE_ID"
+          cargo fmt --check
+          cargo clippy --release -- -D warnings
+          aidoku package
+          aidoku verify package.aix
+          {
+            echo "### Build"
+            echo "- ✅ Formatação, clippy, \`aidoku package\` e \`aidoku verify\`"
+            echo
+          } >> "$RUNNER_TEMP/resumo.md"
+
+      - name: Upload package
+        if: steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.generate.outputs.id }}
+          path: sources/${{ steps.generate.outputs.id }}/package.aix
+
+      - name: Open pull request
+        id: pr
+        if: steps.build.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_ID: ${{ steps.generate.outputs.id }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          name="$(jq -r .nome "$RUNNER_TEMP/resultado.json")"
+          branch="nova-fonte/${SOURCE_ID#pt-br.}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add "sources/$SOURCE_ID" .github/health-check.json README.md
+          git commit -m "feat: add $name source (generated)"
+          git push --force origin "$branch"
+
+          {
+            cat "$RUNNER_TEMP/resumo.md"
+            echo "### Antes de aprovar"
+            echo "- [ ] Instalar o pacote (artefato do [run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)) e testar no app: lista, busca, obra e leitura"
+            echo "- [ ] Conferir o nome, o ícone e a classificação"
+            echo "- [ ] Depois do teste, trocar o status no README de \"em teste\" para \"estável\""
+            if [[ -n "$ISSUE" ]]; then echo; echo "Closes #$ISSUE"; fi
+          } > "$RUNNER_TEMP/pr.md"
+
+          if url="$(gh pr create --base main --head "$branch" \
+              --title "feat: adicionar $name (gerada)" --body-file "$RUNNER_TEMP/pr.md")"; then
+            echo "url=$url" >> "$GITHUB_OUTPUT"
+          else
+            # Sem "Allow GitHub Actions to create pull requests" ligado, fica o link para abrir à mão.
+            echo "compare=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Comment on issue
+        if: always() && github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          OK: ${{ steps.generate.outputs.ok }}
+          BUILD: ${{ steps.build.outcome }}
+          PR_URL: ${{ steps.pr.outputs.url }}
+          COMPARE_URL: ${{ steps.pr.outputs.compare }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -uo pipefail
+          {
+            [[ -f "$RUNNER_TEMP/resumo.md" ]] && cat "$RUNNER_TEMP/resumo.md"
+            echo
+            if [[ -n "$PR_URL" ]]; then
+              echo "A fonte foi gerada e está esperando revisão em $PR_URL."
+            elif [[ -n "$COMPARE_URL" ]]; then
+              echo "A fonte foi gerada, mas o Actions não tem permissão para abrir o pull request. Abra por aqui: $COMPARE_URL"
+            elif [[ "$OK" == "true" && "$BUILD" != "success" ]]; then
+              echo "A fonte foi gerada, mas não passou no build. Detalhes no [run]($RUN_URL)."
+            elif [[ "$OK" != "true" ]]; then
+              echo "Este pedido fica aberto para alguém fazer a fonte à mão."
+            else
+              echo "Algo deu errado. Detalhes no [run]($RUN_URL)."
+            fi
+          } > "$RUNNER_TEMP/comentario.md"
+          gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/comentario.md"

@@ -1,0 +1,35 @@
+name: Pedir uma fonte nova
+description: Cole o link de um site de mangá; se ele usar um tema que já conhecemos, a fonte é gerada sozinha.
+title: "[Nova fonte] "
+labels: ["nova-fonte"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ao abrir a issue, um script confere o site. Se ele usar o tema **Madara** (WordPress), a fonte
+        é criada e testada automaticamente e vira um pull request para revisão. O resultado aparece
+        aqui nos comentários em alguns minutos.
+
+        Sites com outros temas não são gerados sozinhos, mas o pedido fica registrado.
+  - type: input
+    id: link
+    attributes:
+      label: Link do site
+      description: A página inicial do site.
+      placeholder: https://exemplo.com
+    validations:
+      required: true
+  - type: input
+    id: nome
+    attributes:
+      label: Nome da fonte (opcional)
+      description: Como a fonte deve aparecer no app. Se ficar em branco, usamos o nome do site.
+    validations:
+      required: false
+  - type: textarea
+    id: observacoes
+    attributes:
+      label: Observações (opcional)
+      description: Algo que ajude, como "precisa de login" ou "tem conteúdo +18".
+    validations:
+      required: false

@@ -17,3 +17,5 @@ templates/*/target
 .zed
 .ropeproject
 /target
+
+__pycache__/
