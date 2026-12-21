@@ -30,7 +30,11 @@ pub trait Impl {
 	}
 
 	fn search_url(&self, params: &Params, query: &str, page: i32) -> String {
-		let page_path = if page > 1 { format!("/page/{}", page) } else { String::new() };
+		let page_path = if page > 1 {
+			format!("/page/{}", page)
+		} else {
+			String::new()
+		};
 		format!(
 			"{}{}/?s={}&post_type=wp-manga",
 			params.base_url,
@@ -52,7 +56,11 @@ pub trait Impl {
 	}
 
 	fn listing_url(&self, params: &Params, listing_id: &str, page: i32) -> String {
-		let page_path = if page > 1 { format!("page/{}/", page) } else { String::new() };
+		let page_path = if page > 1 {
+			format!("page/{}/", page)
+		} else {
+			String::new()
+		};
 		format!(
 			"{}/{}/{}?m_orderby={}",
 			params.base_url,
@@ -158,7 +166,12 @@ pub trait Impl {
 		}
 	}
 
-	fn get_manga_list(&self, params: &Params, listing: Listing, page: i32) -> Result<MangaPageResult> {
+	fn get_manga_list(
+		&self,
+		params: &Params,
+		listing: Listing,
+		page: i32,
+	) -> Result<MangaPageResult> {
 		let url = self.listing_url(params, &listing.id, page);
 		self.fetch_manga_list(params, &url, page)
 	}
@@ -172,12 +185,17 @@ pub trait Impl {
 			manga.title = title;
 		}
 
-		if let Some(cover) = html.select_first(".summary_image img").and_then(|e| image_url(params, &e)) {
+		if let Some(cover) = html
+			.select_first(".summary_image img")
+			.and_then(|e| image_url(params, &e))
+		{
 			manga.cover = Some(cover);
 		}
 
 		if let Some(desc) = html
-			.select_first(".description-summary .summary__content, .summary__content, .manga-excerpt")
+			.select_first(
+				".description-summary .summary__content, .summary__content, .manga-excerpt",
+			)
 			.and_then(|e| e.text())
 		{
 			manga.description = Some(desc);
@@ -197,17 +215,20 @@ pub trait Impl {
 			}
 		}
 
-		if let Some(items) = html.select(".post-content .post-content_item, .post-status .post-content_item") {
+		if let Some(items) =
+			html.select(".post-content .post-content_item, .post-status .post-content_item")
+		{
 			for item in items {
 				let label = item
 					.select_first(".summary-heading")
 					.and_then(|e| e.text())
 					.unwrap_or_default()
 					.to_lowercase();
-				if label.contains("status") {
-					if let Some(status) = item.select_first(".summary-content").and_then(|e| e.text()) {
-						manga.status = parse_status(&status);
-					}
+				if label.contains("status")
+					&& let Some(status) =
+						item.select_first(".summary-content").and_then(|e| e.text())
+				{
+					manga.status = parse_status(&status);
 				}
 			}
 		}
@@ -223,7 +244,8 @@ pub trait Impl {
 	/// Temas Madara recentes carregam a lista de capítulos via AJAX; tenta os dois endpoints conhecidos.
 	fn load_chapter_document(&self, params: &Params, manga_url: &str, html: Document) -> Document {
 		fn has_chapters(doc: &Document) -> bool {
-			doc.select("li.wp-manga-chapter").is_some_and(|l| !l.is_empty())
+			doc.select("li.wp-manga-chapter")
+				.is_some_and(|l| !l.is_empty())
 		}
 
 		if has_chapters(&html) {
@@ -231,27 +253,33 @@ pub trait Impl {
 		}
 
 		let url = format!("{}ajax/chapters/", manga_url);
-		if let Ok(doc) = ajax_post(params, &url, manga_url).and_then(|r| r.html()) {
-			if has_chapters(&doc) {
-				return doc;
-			}
+		if let Ok(doc) = ajax_post(params, &url, manga_url).and_then(|r| r.html())
+			&& has_chapters(&doc)
+		{
+			return doc;
 		}
 
 		let manga_id = html
 			.select_first("#manga-chapters-holder")
 			.and_then(|e| e.attr("data-id"))
-			.or_else(|| html.select_first(".rating-post-id").and_then(|e| e.attr("value")));
+			.or_else(|| {
+				html.select_first(".rating-post-id")
+					.and_then(|e| e.attr("value"))
+			});
 		if let Some(id) = manga_id {
 			let url = format!("{}/wp-admin/admin-ajax.php", params.base_url);
 			let body = format!("action=manga_get_chapters&manga={}", id.trim());
 			let legacy = ajax_post(params, &url, manga_url).map(|r| {
-				r.header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
-					.body(body.as_bytes())
+				r.header(
+					"Content-Type",
+					"application/x-www-form-urlencoded; charset=UTF-8",
+				)
+				.body(body.as_bytes())
 			});
-			if let Ok(doc) = legacy.and_then(|r| r.html()) {
-				if has_chapters(&doc) {
-					return doc;
-				}
+			if let Ok(doc) = legacy.and_then(|r| r.html())
+				&& has_chapters(&doc)
+			{
+				return doc;
 			}
 		}
 
@@ -267,7 +295,10 @@ pub trait Impl {
 			let Some(link) = item.select_first("a") else {
 				continue;
 			};
-			let href = link.attr("href").map(|h| absolute_url(params, &h)).unwrap_or_default();
+			let href = link
+				.attr("href")
+				.map(|h| absolute_url(params, &h))
+				.unwrap_or_default();
 			if href.is_empty() {
 				continue;
 			}
@@ -284,7 +315,9 @@ pub trait Impl {
 			}
 
 			let date_uploaded = item
-				.select_first("span.chapter-release-date i, span.chapter-release-date, span.chapterdate")
+				.select_first(
+					"span.chapter-release-date i, span.chapter-release-date, span.chapterdate",
+				)
 				.and_then(|e| e.text())
 				.and_then(|d| parse_date_text(&d))
 				.or_else(|| {
@@ -351,15 +384,19 @@ pub trait Impl {
 
 	fn parse_pages(&self, params: &Params, html: &Document) -> Vec<Page> {
 		let mut pages: Vec<Page> = Vec::new();
-		if let Some(imgs) = html.select(".reading-content .page-break img, .reading-content img.wp-manga-chapter-img") {
+		if let Some(imgs) = html
+			.select(".reading-content .page-break img, .reading-content img.wp-manga-chapter-img")
+		{
 			for img in imgs {
-				if let Some(src) = image_url(params, &img) {
-					if !pages.iter().any(|p| matches!(&p.content, PageContent::Url(u, _) if *u == src)) {
-						pages.push(Page {
-							content: PageContent::Url(src, None),
-							..Default::default()
-						});
-					}
+				if let Some(src) = image_url(params, &img)
+					&& !pages
+						.iter()
+						.any(|p| matches!(&p.content, PageContent::Url(u, _) if *u == src))
+				{
+					pages.push(Page {
+						content: PageContent::Url(src, None),
+						..Default::default()
+					});
 				}
 			}
 		}

@@ -19,7 +19,11 @@ pub fn request(params: &Params, url: &str) -> core::result::Result<Request, Requ
 }
 
 /// POST no estilo XHR, usado pelos endpoints AJAX do Madara.
-pub fn ajax_post(params: &Params, url: &str, referer: &str) -> core::result::Result<Request, RequestError> {
+pub fn ajax_post(
+	params: &Params,
+	url: &str,
+	referer: &str,
+) -> core::result::Result<Request, RequestError> {
 	Ok(Request::post(url)?
 		.header("User-Agent", params.user_agent.as_ref())
 		.header("Referer", referer)
@@ -71,7 +75,12 @@ pub fn parse_status(text: &str) -> MangaStatus {
 		MangaStatus::Hiatus
 	} else if s.contains("cancel") {
 		MangaStatus::Cancelled
-	} else if s.contains("ongoing") || s.contains("andamento") || s.contains("em dia") || s.contains("lançamento") || s.contains("ativo") {
+	} else if s.contains("ongoing")
+		|| s.contains("andamento")
+		|| s.contains("em dia")
+		|| s.contains("lançamento")
+		|| s.contains("ativo")
+	{
 		MangaStatus::Ongoing
 	} else {
 		MangaStatus::Unknown
@@ -97,26 +106,45 @@ pub fn first_number(text: &str) -> Option<f32> {
 pub fn parse_chapter_number(text: &str) -> Option<f32> {
 	let lower = text.to_lowercase();
 	for key in ["capítulo", "capitulo", "cap.", "cap", "chapter", "ch."] {
-		if let Some(pos) = lower.find(key) {
-			if let Some(n) = first_number(&lower[pos + key.len()..]) {
-				return Some(n);
-			}
+		if let Some(pos) = lower.find(key)
+			&& let Some(n) = first_number(&lower[pos + key.len()..])
+		{
+			return Some(n);
 		}
 	}
 	first_number(&lower)
 }
 
 const MONTHS: [(&str, u32); 19] = [
-	("jan", 1), ("fev", 2), ("feb", 2), ("mar", 3), ("abr", 4), ("apr", 4),
-	("mai", 5), ("may", 5), ("jun", 6), ("jul", 7), ("ago", 8), ("aug", 8),
-	("set", 9), ("sep", 9), ("out", 10), ("oct", 10), ("nov", 11), ("dez", 12), ("dec", 12),
+	("jan", 1),
+	("fev", 2),
+	("feb", 2),
+	("mar", 3),
+	("abr", 4),
+	("apr", 4),
+	("mai", 5),
+	("may", 5),
+	("jun", 6),
+	("jul", 7),
+	("ago", 8),
+	("aug", 8),
+	("set", 9),
+	("sep", 9),
+	("out", 10),
+	("oct", 10),
+	("nov", 11),
+	("dez", 12),
+	("dec", 12),
 ];
 
 /// Datas absolutas: "6 de janeiro de 2026", "janeiro 6, 2026", "06/01/2026", "2026-01-06".
 fn parse_absolute_date(s: &str) -> Option<i64> {
 	let mut month: Option<u32> = None;
 	let mut numbers: Vec<&str> = Vec::new();
-	for token in s.split(|c: char| !c.is_alphanumeric()).filter(|t| !t.is_empty()) {
+	for token in s
+		.split(|c: char| !c.is_alphanumeric())
+		.filter(|t| !t.is_empty())
+	{
 		if token.chars().all(|c| c.is_ascii_digit()) {
 			numbers.push(token);
 		} else if month.is_none() {
@@ -133,9 +161,17 @@ fn parse_absolute_date(s: &str) -> Option<i64> {
 		(year.parse::<u32>().ok()?, m, day.parse::<u32>().ok()?)
 	} else if numbers.len() >= 3 {
 		if numbers[0].len() == 4 {
-			(numbers[0].parse().ok()?, numbers[1].parse().ok()?, numbers[2].parse().ok()?)
+			(
+				numbers[0].parse().ok()?,
+				numbers[1].parse().ok()?,
+				numbers[2].parse().ok()?,
+			)
 		} else if numbers[2].len() == 4 {
-			(numbers[2].parse().ok()?, numbers[1].parse().ok()?, numbers[0].parse().ok()?)
+			(
+				numbers[2].parse().ok()?,
+				numbers[1].parse().ok()?,
+				numbers[0].parse().ok()?,
+			)
 		} else {
 			return None;
 		}
@@ -160,7 +196,15 @@ fn parse_relative_date(s: &str) -> Option<i64> {
 	}
 	let amount: i64 = match first_number(s) {
 		Some(n) => n as i64,
-		None if s.contains(" um ") || s.contains(" uma ") || s.starts_with("um ") || s.starts_with("uma ") || s.contains(" an ") || s.contains(" a ") => 1,
+		None if s.contains(" um ")
+			|| s.contains(" uma ")
+			|| s.starts_with("um ")
+			|| s.starts_with("uma ")
+			|| s.contains(" an ")
+			|| s.contains(" a ") =>
+		{
+			1
+		}
 		None => return None,
 	};
 	let unit: i64 = if s.contains("seg") || s.contains("sec") {

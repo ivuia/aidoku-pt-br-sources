@@ -124,7 +124,10 @@ fn is_whitespace(c: u8) -> bool {
 }
 
 fn is_delimiter(c: u8) -> bool {
-	matches!(c, b'(' | b')' | b'<' | b'>' | b'[' | b']' | b'{' | b'}' | b'/' | b'%')
+	matches!(
+		c,
+		b'(' | b')' | b'<' | b'>' | b'[' | b']' | b'{' | b'}' | b'/' | b'%'
+	)
 }
 
 impl<'a> Lexer<'a> {
@@ -381,7 +384,10 @@ impl<'a> Document<'a> {
 						after.starts_with(b"endstream")
 					}
 				})
-				.or_else(|| find(&self.data[start..], b"endstream").map(|p| trim_eol(self.data, start, start + p)))
+				.or_else(|| {
+					find(&self.data[start..], b"endstream")
+						.map(|p| trim_eol(self.data, start, start + p))
+				})
 				.ok_or("stream sem fim")?;
 			stream = Some(StreamData::Span(start, end));
 		}
@@ -432,7 +438,11 @@ impl<'a> Document<'a> {
 	/// Bytes de um stream com os filtros de compressão aplicados (só Flate).
 	fn decoded_stream(&self, dict: &Dict, stream: &StreamData) -> PdfResult<Vec<u8>> {
 		let raw = self.stream_bytes(stream);
-		let filters = filter_names(dict_get(dict, "Filter").map(|f| self.resolve(f)).transpose()?);
+		let filters = filter_names(
+			dict_get(dict, "Filter")
+				.map(|f| self.resolve(f))
+				.transpose()?,
+		);
 		match filters.as_slice() {
 			[] => Ok(raw.to_vec()),
 			[f] if f == "FlateDecode" => inflate_all(raw),
@@ -466,7 +476,9 @@ impl<'a> Document<'a> {
 			let mut header = Lexer::new(&content, 0);
 			let mut entries = Vec::new();
 			for _ in 0..n {
-				let (Ok(Obj::Int(num)), Ok(Obj::Int(off))) = (header.parse_value(0), header.parse_value(0)) else {
+				let (Ok(Obj::Int(num)), Ok(Obj::Int(off))) =
+					(header.parse_value(0), header.parse_value(0))
+				else {
 					break;
 				};
 				entries.push((num as u32, first as usize + off as usize));
@@ -486,7 +498,10 @@ impl<'a> Document<'a> {
 		// O catálogo é o último objeto `/Type /Catalog` (atualizações incrementais vêm depois).
 		let mut found = None;
 		for (&num, _) in self.offsets.iter() {
-			if let Ok(Loaded { value: Obj::Dict(d), .. }) = self.load(num)
+			if let Ok(Loaded {
+				value: Obj::Dict(d),
+				..
+			}) = self.load(num)
 				&& dict_get(&d, "Type").and_then(Obj::as_name) == Some("Catalog")
 			{
 				found = Some(d);
@@ -527,7 +542,10 @@ impl<'a> Document<'a> {
 		let resources = dict_get(&dict, "Resources").or(inherited_resources);
 		match dict_get(&dict, "Type").and_then(Obj::as_name) {
 			Some("Pages") => {
-				if let Some(Obj::Array(kids)) = dict_get(&dict, "Kids").map(|k| self.resolve(k)).transpose()? {
+				if let Some(Obj::Array(kids)) = dict_get(&dict, "Kids")
+					.map(|k| self.resolve(k))
+					.transpose()?
+				{
 					for kid in &kids {
 						self.walk_pages(kid, resources, depth + 1, out)?;
 					}
@@ -606,7 +624,8 @@ impl<'a> Document<'a> {
 		let Some(resources) = self.resolve_dict(resources) else {
 			return;
 		};
-		let Some(xobjects) = dict_get(&resources, "XObject").and_then(|x| self.resolve_dict(x)) else {
+		let Some(xobjects) = dict_get(&resources, "XObject").and_then(|x| self.resolve_dict(x))
+		else {
 			return;
 		};
 
@@ -629,7 +648,11 @@ impl<'a> Document<'a> {
 			let Some(Obj::Ref(num)) = dict_get(&xobjects, name).cloned() else {
 				continue;
 			};
-			let Ok(Loaded { value: Obj::Dict(dict), .. }) = self.load(num) else {
+			let Ok(Loaded {
+				value: Obj::Dict(dict),
+				..
+			}) = self.load(num)
+			else {
 				continue;
 			};
 			match dict_get(&dict, "Subtype").and_then(Obj::as_name) {
@@ -654,7 +677,11 @@ impl<'a> Document<'a> {
 		else {
 			return Err("imagem sem dados".into());
 		};
-		let filters = filter_names(dict_get(&dict, "Filter").map(|f| self.resolve(f)).transpose()?);
+		let filters = filter_names(
+			dict_get(&dict, "Filter")
+				.map(|f| self.resolve(f))
+				.transpose()?,
+		);
 		let raw = self.stream_bytes(&stream);
 		let names: Vec<&str> = filters.iter().map(String::as_str).collect();
 		match names.as_slice() {
@@ -718,7 +745,9 @@ impl<'a> Document<'a> {
 				pending.extend_from_slice(&chunk[..result.bytes_written]);
 				match result.status {
 					Ok(MZStatus::StreamEnd) => finished = true,
-					Ok(_) if result.bytes_consumed == 0 && result.bytes_written == 0 => finished = true,
+					Ok(_) if result.bytes_consumed == 0 && result.bytes_written == 0 => {
+						finished = true
+					}
 					Ok(_) => {}
 					Err(_) => return Err("falha ao descomprimir a imagem".into()),
 				}
@@ -742,7 +771,9 @@ impl<'a> Document<'a> {
 				rows_done += 1;
 				slice_rows += 1;
 				if slice_rows == SLICE_ROWS {
-					out.push(PdfImage::Encoded(encode_png(width, slice_rows, color_type, &slice)));
+					out.push(PdfImage::Encoded(encode_png(
+						width, slice_rows, color_type, &slice,
+					)));
 					slice.clear();
 					slice_rows = 0;
 				}
@@ -750,7 +781,9 @@ impl<'a> Document<'a> {
 			pending.drain(..taken);
 		}
 		if slice_rows > 0 {
-			out.push(PdfImage::Encoded(encode_png(width, slice_rows, color_type, &slice)));
+			out.push(PdfImage::Encoded(encode_png(
+				width, slice_rows, color_type, &slice,
+			)));
 		}
 		if rows_done == 0 {
 			return Err("imagem vazia".into());
@@ -781,7 +814,9 @@ impl<'a> Document<'a> {
 					match n {
 						Some(3) => Ok(3),
 						Some(1) => Ok(1),
-						other => Err(format!("perfil de cor com {other:?} componentes não suportado")),
+						other => Err(format!(
+							"perfil de cor com {other:?} componentes não suportado"
+						)),
 					}
 				}
 				Some("CalRGB") => Ok(3),
@@ -804,7 +839,10 @@ fn scan_objects(data: &[u8]) -> BTreeMap<u32, usize> {
 		if at >= 4 && &data[at - 3..at] == b"end" {
 			continue;
 		}
-		if !data.get(at + 3).is_none_or(|c| is_whitespace(*c) || is_delimiter(*c)) {
+		if !data
+			.get(at + 3)
+			.is_none_or(|c| is_whitespace(*c) || is_delimiter(*c))
+		{
 			continue;
 		}
 		let mut j = at;
@@ -856,7 +894,10 @@ fn trim_eol(data: &[u8], start: usize, mut end: usize) -> usize {
 fn filter_names(filter: Option<Obj>) -> Vec<String> {
 	match filter {
 		Some(Obj::Name(n)) => vec![n],
-		Some(Obj::Array(items)) => items.into_iter().filter_map(|i| i.as_name().map(String::from)).collect(),
+		Some(Obj::Array(items)) => items
+			.into_iter()
+			.filter_map(|i| i.as_name().map(String::from))
+			.collect(),
 		_ => Vec::new(),
 	}
 }
@@ -929,7 +970,11 @@ fn crc32_update(mut crc: u32, data: &[u8]) -> u32 {
 	for &byte in data {
 		crc ^= byte as u32;
 		for _ in 0..8 {
-			crc = if crc & 1 != 0 { 0xEDB8_8320 ^ (crc >> 1) } else { crc >> 1 };
+			crc = if crc & 1 != 0 {
+				0xEDB8_8320 ^ (crc >> 1)
+			} else {
+				crc >> 1
+			};
 		}
 	}
 	crc

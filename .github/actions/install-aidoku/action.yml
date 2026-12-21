@@ -1,0 +1,53 @@
+name: Install Aidoku tools
+description: >
+  Instala ferramentas do aidoku-rs (aidoku-cli, aidoku-test-runner) na revisão mais
+  recente, com cache por revisão: atualiza sozinho quando o aidoku-rs muda.
+
+inputs:
+  packages:
+    description: Pacotes do aidoku-rs para instalar, separados por espaço.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve aidoku-rs revision
+      id: revision
+      shell: bash
+      run: |
+        set -euo pipefail
+        revision="$(git ls-remote https://github.com/Aidoku/aidoku-rs.git HEAD | awk '{print $1}')"
+        test -n "$revision"
+        echo "revision=$revision" >> "$GITHUB_OUTPUT"
+        echo "key=$(echo '${{ inputs.packages }}' | tr ' ' '-')" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Aidoku tools
+      uses: actions/cache@v4
+      with:
+        path: ~/.local/aidoku-tools
+        key: aidoku-tools-${{ runner.os }}-${{ steps.revision.outputs.key }}-${{ steps.revision.outputs.revision }}
+
+    - name: Add Aidoku tools to PATH
+      shell: bash
+      run: echo "$HOME/.local/aidoku-tools/bin" >> "$GITHUB_PATH"
+
+    - name: Install Aidoku tools
+      shell: bash
+      env:
+        REVISION: ${{ steps.revision.outputs.revision }}
+        PACKAGES: ${{ inputs.packages }}
+      run: |
+        set -euo pipefail
+        for package in $PACKAGES; do
+          case "$package" in
+            aidoku-cli) binary=aidoku ;;
+            *) binary="$package" ;;
+          esac
+          if [[ ! -x "$HOME/.local/aidoku-tools/bin/$binary" ]]; then
+            cargo install --locked \
+              --git https://github.com/Aidoku/aidoku-rs \
+              --rev "$REVISION" \
+              --root "$HOME/.local/aidoku-tools" \
+              "$package"
+          fi
+        done

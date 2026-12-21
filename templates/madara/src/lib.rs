@@ -8,16 +8,16 @@
 //! struct MinhaFonte;
 //!
 //! impl Impl for MinhaFonte {
-//! 	fn new() -> Self {
-//! 		Self
-//! 	}
+//!     fn new() -> Self {
+//!         Self
+//!     }
 //!
-//! 	fn params(&self) -> Params {
-//! 		Params {
-//! 			base_url: "https://exemplo.com".into(),
-//! 			..Default::default()
-//! 		}
-//! 	}
+//!     fn params(&self) -> Params {
+//!         Params {
+//!             base_url: "https://exemplo.com".into(),
+//!             ..Default::default()
+//!         }
+//!     }
 //! }
 //!
 //! register_source!(Madara<MinhaFonte>, ListingProvider, DeepLinkHandler);

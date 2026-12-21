@@ -74,7 +74,10 @@ impl From<ListItem> for Manga {
 			url: Some(format!("{BASE_URL}/manga/{key}")),
 			key,
 			title: item.nome,
-			cover: item.capa.as_deref().and_then(|c| resolve_url("/static/covers/", c)),
+			cover: item
+				.capa
+				.as_deref()
+				.and_then(|c| resolve_url("/static/covers/", c)),
 			content_rating: if item.is_plus18 {
 				ContentRating::NSFW
 			} else {
@@ -141,7 +144,9 @@ impl MangaDash {
 			url.push('=');
 			url.push_str(&encode_uri_component(value));
 		}
-		let response: ListResponse = get(&url)?.header("Accept", "application/json").json_owned()?;
+		let response: ListResponse = get(&url)?
+			.header("Accept", "application/json")
+			.json_owned()?;
 		Ok(MangaPageResult {
 			entries: response.items.into_iter().map(Manga::from).collect(),
 			has_next_page: response.pagination.has_next,
@@ -159,7 +164,10 @@ impl MangaDash {
 		{
 			manga.cover = Some(cover);
 		}
-		if let Some(author) = html.select_first(".manga-tags .tag-author").and_then(|e| e.text()) {
+		if let Some(author) = html
+			.select_first(".manga-tags .tag-author")
+			.and_then(|e| e.text())
+		{
 			manga.authors = Some(vec![author.trim().into()]);
 		}
 		if let Some(tags) = html.select(".manga-tags a.tag") {
@@ -176,7 +184,10 @@ impl MangaDash {
 		if let Some(stats) = html.select(".stats-row .stat-item") {
 			for stat in stats {
 				if stat.attr("title").as_deref() == Some("Status") {
-					let value = stat.select_first("span").and_then(|e| e.text()).unwrap_or_default();
+					let value = stat
+						.select_first("span")
+						.and_then(|e| e.text())
+						.unwrap_or_default();
 					manga.status = parse_status(&value);
 				}
 			}
@@ -395,7 +406,9 @@ impl Source for MangaDash {
 		let Some(pdf_url) = viewer.pdf_url.filter(|u| !u.is_empty()) else {
 			if html.select_first(".adult-content-blocked").is_some() {
 				if viewer.is_user_logged_in {
-					bail!("Capítulo +18: ative \"Conteúdo Adulto (+18)\" em Perfil > Configurações > Preferências no site.");
+					bail!(
+						"Capítulo +18: ative \"Conteúdo Adulto (+18)\" em Perfil > Configurações > Preferências no site."
+					);
 				}
 				bail!("Capítulo +18: entre na sua conta nas configurações da fonte.");
 			}
@@ -405,7 +418,10 @@ impl Source for MangaDash {
 		// Como o leitor do site: tenta o servidor reserva uma vez se o principal falhar.
 		let data = match self.download_pdf(&pdf_url, &url) {
 			Ok(data) => data,
-			Err(error) => match viewer.pdf_url_fallback.filter(|f| !f.is_empty() && *f != pdf_url) {
+			Err(error) => match viewer
+				.pdf_url_fallback
+				.filter(|f| !f.is_empty() && *f != pdf_url)
+			{
 				Some(fallback) => self.download_pdf(&fallback, &url)?,
 				None => return Err(error),
 			},

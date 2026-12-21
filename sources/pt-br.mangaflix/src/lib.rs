@@ -1,12 +1,12 @@
 #![no_std]
 use aidoku::{
+	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Listing, ListingProvider, Manga,
+	MangaPageResult, MangaStatus, Page, PageContent, Result, Source,
 	alloc::{string::String, vec::Vec},
 	helpers::uri::encode_uri_component,
 	imports::net::Request,
 	imports::std::parse_date,
 	prelude::*,
-	Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Listing, ListingProvider,
-	Manga, MangaPageResult, MangaStatus, Page, PageContent, Result, Source,
 };
 use serde::Deserialize;
 
@@ -158,7 +158,11 @@ impl Source for MangaFlix {
 					continue;
 				}
 
-				let title = card.select("span").and_then(|spans| spans.last()).and_then(|e| e.text()).unwrap_or_default();
+				let title = card
+					.select("span")
+					.and_then(|mut spans| spans.next_back())
+					.and_then(|e| e.text())
+					.unwrap_or_default();
 				let cover = card
 					.select_first("img")
 					.and_then(|e| e.attr("src"))

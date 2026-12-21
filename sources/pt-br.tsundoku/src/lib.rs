@@ -1,6 +1,12 @@
 #![no_std]
 use aidoku::{
-	alloc::{string::{String, ToString}, vec, vec::Vec},
+	AidokuError, Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Listing, ListingProvider,
+	Manga, MangaPageResult, MangaStatus, Page, PageContent, Result, Source,
+	alloc::{
+		string::{String, ToString},
+		vec,
+		vec::Vec,
+	},
 	helpers::uri::encode_uri_component,
 	imports::{
 		html::{Document, Element},
@@ -8,8 +14,6 @@ use aidoku::{
 		std::{current_date, parse_date},
 	},
 	prelude::*,
-	AidokuError, Chapter, DeepLinkHandler, DeepLinkResult, FilterValue, Listing, ListingProvider,
-	Manga, MangaPageResult, MangaStatus, Page, PageContent, Result, Source,
 };
 
 const BASE_URL: &str = "https://tsundoku.com.br";
@@ -36,7 +40,12 @@ fn parse_manga_list(html: &Document) -> Vec<Manga> {
 			if url.is_empty() {
 				continue;
 			}
-			let slug = url.trim_end_matches('/').rsplit('/').next().unwrap_or_default().to_string();
+			let slug = url
+				.trim_end_matches('/')
+				.rsplit('/')
+				.next()
+				.unwrap_or_default()
+				.to_string();
 			if slug.is_empty() {
 				continue;
 			}
@@ -46,9 +55,7 @@ fn parse_manga_list(html: &Document) -> Vec<Manga> {
 				.and_then(|e| e.text())
 				.unwrap_or_default();
 
-			let cover = card
-				.select_first(".limit img")
-				.and_then(|e| image_url(&e));
+			let cover = card.select_first(".limit img").and_then(|e| image_url(&e));
 
 			let manga_type = card
 				.select_first(".limit .typename, .limit .novelabel")
@@ -71,7 +78,12 @@ fn parse_manga_list(html: &Document) -> Vec<Manga> {
 			};
 
 			let url_with_type = if !manga_type.is_empty() {
-				format!("{}/manga/{}/?type={}", BASE_URL, slug, encode_uri_component(&manga_type))
+				format!(
+					"{}/manga/{}/?type={}",
+					BASE_URL,
+					slug,
+					encode_uri_component(&manga_type)
+				)
 			} else {
 				format!("{}/manga/{}/", BASE_URL, slug)
 			};
@@ -132,26 +144,45 @@ fn first_number(text: &str) -> Option<f32> {
 fn parse_chapter_number(text: &str) -> Option<f32> {
 	let lower = text.to_lowercase();
 	for key in ["capítulo", "capitulo", "cap.", "cap", "chapter", "ch."] {
-		if let Some(pos) = lower.find(key) {
-			if let Some(n) = first_number(&lower[pos + key.len()..]) {
-				return Some(n);
-			}
+		if let Some(pos) = lower.find(key)
+			&& let Some(n) = first_number(&lower[pos + key.len()..])
+		{
+			return Some(n);
 		}
 	}
 	first_number(&lower)
 }
 
 const MONTHS: [(&str, u32); 19] = [
-	("jan", 1), ("fev", 2), ("feb", 2), ("mar", 3), ("abr", 4), ("apr", 4),
-	("mai", 5), ("may", 5), ("jun", 6), ("jul", 7), ("ago", 8), ("aug", 8),
-	("set", 9), ("sep", 9), ("out", 10), ("oct", 10), ("nov", 11), ("dez", 12), ("dec", 12),
+	("jan", 1),
+	("fev", 2),
+	("feb", 2),
+	("mar", 3),
+	("abr", 4),
+	("apr", 4),
+	("mai", 5),
+	("may", 5),
+	("jun", 6),
+	("jul", 7),
+	("ago", 8),
+	("aug", 8),
+	("set", 9),
+	("sep", 9),
+	("out", 10),
+	("oct", 10),
+	("nov", 11),
+	("dez", 12),
+	("dec", 12),
 ];
 
 /// Datas absolutas: "janeiro 6, 2026", "6 de janeiro de 2026", "06/01/2026", "2026-01-06".
 fn parse_absolute_date(s: &str) -> Option<i64> {
 	let mut month: Option<u32> = None;
 	let mut numbers: Vec<&str> = Vec::new();
-	for token in s.split(|c: char| !c.is_alphanumeric()).filter(|t| !t.is_empty()) {
+	for token in s
+		.split(|c: char| !c.is_alphanumeric())
+		.filter(|t| !t.is_empty())
+	{
 		if token.chars().all(|c| c.is_ascii_digit()) {
 			numbers.push(token);
 		} else if month.is_none() {
@@ -168,9 +199,17 @@ fn parse_absolute_date(s: &str) -> Option<i64> {
 		(year.parse::<u32>().ok()?, m, day.parse::<u32>().ok()?)
 	} else if numbers.len() >= 3 {
 		if numbers[0].len() == 4 {
-			(numbers[0].parse().ok()?, numbers[1].parse().ok()?, numbers[2].parse().ok()?)
+			(
+				numbers[0].parse().ok()?,
+				numbers[1].parse().ok()?,
+				numbers[2].parse().ok()?,
+			)
 		} else if numbers[2].len() == 4 {
-			(numbers[2].parse().ok()?, numbers[1].parse().ok()?, numbers[0].parse().ok()?)
+			(
+				numbers[2].parse().ok()?,
+				numbers[1].parse().ok()?,
+				numbers[0].parse().ok()?,
+			)
 		} else {
 			return None;
 		}
@@ -195,7 +234,15 @@ fn parse_relative_date(s: &str) -> Option<i64> {
 	}
 	let amount: i64 = match first_number(s) {
 		Some(n) => n as i64,
-		None if s.contains(" um ") || s.contains(" uma ") || s.starts_with("um ") || s.starts_with("uma ") || s.contains(" an ") || s.contains(" a ") => 1,
+		None if s.contains(" um ")
+			|| s.contains(" uma ")
+			|| s.starts_with("um ")
+			|| s.starts_with("uma ")
+			|| s.contains(" an ")
+			|| s.contains(" a ") =>
+		{
+			1
+		}
 		None => return None,
 	};
 	let unit: i64 = if s.contains("seg") || s.contains("sec") {
@@ -294,13 +341,13 @@ fn get_image_pages(html: &Document) -> Result<Vec<Page>> {
 
 	if let Some(imgs) = html.select("#readerarea img") {
 		for img in imgs {
-			if let Some(src) = image_url(&img) {
-				if is_content_img(&src) {
-					pages.push(Page {
-						content: PageContent::Url(src, None),
-						..Default::default()
-					});
-				}
+			if let Some(src) = image_url(&img)
+				&& is_content_img(&src)
+			{
+				pages.push(Page {
+					content: PageContent::Url(src, None),
+					..Default::default()
+				});
 			}
 		}
 	}
@@ -367,8 +414,17 @@ impl Source for Tsundoku {
 				has_next_page: false,
 			});
 		};
-		let page_path = if page > 1 { format!("/page/{}", page) } else { String::new() };
-		let url = format!("{}{}/?s={}", BASE_URL, page_path, encode_uri_component(q.trim()));
+		let page_path = if page > 1 {
+			format!("/page/{}", page)
+		} else {
+			String::new()
+		};
+		let url = format!(
+			"{}{}/?s={}",
+			BASE_URL,
+			page_path,
+			encode_uri_component(q.trim())
+		);
 		let html = match request(&url)?.html() {
 			Ok(html) => html,
 			Err(_) if page > 1 => {
@@ -417,10 +473,10 @@ impl Source for Tsundoku {
 		let mut manga_type = String::new();
 		if let Some(items) = html.select(".tsinfo .imptdt") {
 			for item in items {
-				if item.text().unwrap_or_default().contains("Tipo") {
-					if let Some(t) = item.select_first("a").and_then(|e| e.text()) {
-						manga_type = t.trim().to_string();
-					}
+				if item.text().unwrap_or_default().contains("Tipo")
+					&& let Some(t) = item.select_first("a").and_then(|e| e.text())
+				{
+					manga_type = t.trim().to_string();
 				}
 			}
 		}
@@ -433,10 +489,7 @@ impl Source for Tsundoku {
 		});
 
 		if needs_details {
-			if let Some(title) = html
-				.select_first("h1.entry-title")
-				.and_then(|e| e.text())
-			{
+			if let Some(title) = html.select_first("h1.entry-title").and_then(|e| e.text()) {
 				manga.title = title;
 			}
 
@@ -457,14 +510,14 @@ impl Source for Tsundoku {
 			if let Some(items) = html.select(".tsinfo .imptdt") {
 				for item in items {
 					let label = item.text().unwrap_or_default();
-					if label.contains("Status") {
-						if let Some(status) = item.select_first("i").and_then(|e| e.text()) {
-							manga.status = match status.to_lowercase().as_str() {
-								s if s.contains("ongoing") => MangaStatus::Ongoing,
-								s if s.contains("completed") => MangaStatus::Completed,
-								_ => MangaStatus::Unknown,
-							};
-						}
+					if label.contains("Status")
+						&& let Some(status) = item.select_first("i").and_then(|e| e.text())
+					{
+						manga.status = match status.to_lowercase().as_str() {
+							s if s.contains("ongoing") => MangaStatus::Ongoing,
+							s if s.contains("completed") => MangaStatus::Completed,
+							_ => MangaStatus::Unknown,
+						};
 					}
 				}
 			}
@@ -502,7 +555,8 @@ impl Source for Tsundoku {
 
 					let raw = num_text.clone();
 
-					let Some((volume, chapter_number, title)) = parse_chapter_metadata(&num_text) else {
+					let Some((volume, chapter_number, title)) = parse_chapter_metadata(&num_text)
+					else {
 						continue;
 					};
 
@@ -539,7 +593,10 @@ impl Source for Tsundoku {
 			chapters.sort_by(|a, b| {
 				let a_vol = a.volume_number.unwrap_or(f32::MAX);
 				let b_vol = b.volume_number.unwrap_or(f32::MAX);
-				match b_vol.partial_cmp(&a_vol).unwrap_or(core::cmp::Ordering::Equal) {
+				match b_vol
+					.partial_cmp(&a_vol)
+					.unwrap_or(core::cmp::Ordering::Equal)
+				{
 					core::cmp::Ordering::Equal => b
 						.chapter_number
 						.unwrap_or(0.0)
@@ -581,11 +638,13 @@ impl ListingProvider for Tsundoku {
 		let paths: Vec<&str> = if listing_id == "todos" {
 			CATEGORIES.iter().map(|(_, path)| *path).collect()
 		} else {
-			vec![CATEGORIES
-				.iter()
-				.find(|(id, _)| *id == listing_id)
-				.map(|(_, path)| *path)
-				.unwrap_or("/mangas/")]
+			vec![
+				CATEGORIES
+					.iter()
+					.find(|(id, _)| *id == listing_id)
+					.map(|(_, path)| *path)
+					.unwrap_or("/mangas/"),
+			]
 		};
 
 		let mut all_entries: Vec<Manga> = Vec::new();
@@ -615,10 +674,11 @@ impl ListingProvider for Tsundoku {
 
 		// Só propaga o erro (ex.: Cloudflare) se nenhuma categoria carregou na 1ª página;
 		// em páginas seguintes, falha = fim da paginação.
-		if !any_ok && page <= 1 {
-			if let Some(e) = last_error {
-				return Err(e);
-			}
+		if !any_ok
+			&& page <= 1
+			&& let Some(e) = last_error
+		{
+			return Err(e);
 		}
 
 		Ok(MangaPageResult {
@@ -631,8 +691,16 @@ impl ListingProvider for Tsundoku {
 impl DeepLinkHandler for Tsundoku {
 	fn handle_deep_link(&self, url: String) -> Result<Option<DeepLinkResult>> {
 		if url.contains("/manga/") {
-			let clean = url.split(['?', '#']).next().unwrap_or(&url).trim_end_matches('/');
-			let key = clean.rsplit('/').next().map(String::from).unwrap_or_default();
+			let clean = url
+				.split(['?', '#'])
+				.next()
+				.unwrap_or(&url)
+				.trim_end_matches('/');
+			let key = clean
+				.rsplit('/')
+				.next()
+				.map(String::from)
+				.unwrap_or_default();
 			if !key.is_empty() {
 				return Ok(Some(DeepLinkResult::Manga { key }));
 			}

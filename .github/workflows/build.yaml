@@ -7,53 +7,133 @@ on:
       - "sources/**"
       - "templates/**"
       - "public/**"
+      - "rustfmt.toml"
+      - ".github/actions/**"
       - ".github/workflows/build.yaml"
+  pull_request:
+    paths:
+      - "sources/**"
+      - "templates/**"
+      - "public/**"
+      - "rustfmt.toml"
+      - ".github/actions/**"
+      - ".github/workflows/build.yaml"
+  workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
-  build:
+  check:
+    name: Formatação, clippy e testes
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            sources/pt-br.lermangas
-            sources/pt-br.mangadash
-            sources/pt-br.mangafire
-            sources/pt-br.mangaflix
-            sources/pt-br.mangalivre
-            sources/pt-br.ninjacomics
-            sources/pt-br.tsundoku
-      - name: Cache aidoku-cli
-        id: cache-aidoku
+          components: clippy, rustfmt
+
+      - name: Cache Rust
         uses: actions/cache@v4
         with:
-          path: ~/.cargo/bin/aidoku
-          key: aidoku-cli-${{ runner.os }}-v1
-      - name: Install aidoku-cli
-        if: steps.cache-aidoku.outputs.cache-hit != 'true'
-        run: cargo install --locked --git https://github.com/Aidoku/aidoku-rs aidoku-cli
-      - name: Build sources
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            sources/*/target
+            templates/*/target
+          key: ${{ runner.os }}-cargo-check-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-check-
+
+      - uses: ./.github/actions/install-aidoku
+        with:
+          packages: aidoku-test-runner
+
+      - name: Check sources and templates
         run: |
-          for src in ./sources/*; do
-            (
-              cd "$src"
-              aidoku package
-            )
+          set -uo pipefail
+          failed=0
+
+          fail() {
+            echo "::error file=$1/Cargo.toml,title=$2::$3"
+            failed=1
+          }
+
+          # Fontes: formatação, clippy sem avisos e testes.
+          for crate in sources/*; do
+            [[ -f "$crate/Cargo.toml" ]] || continue
+            echo "::group::$crate"
+            (cd "$crate" && cargo fmt --check) || fail "$crate" "Formatação" "Rode cargo fmt em $crate."
+            (cd "$crate" && cargo clippy --release -- -D warnings) || fail "$crate" "Clippy" "Corrija os avisos do clippy em $crate."
+            (cd "$crate" && cargo test) || fail "$crate" "Testes" "Há testes falhando em $crate."
+            echo "::endgroup::"
           done
-      - name: Build source list
+
+          # Templates usados pelas fontes: formatação e clippy.
+          for crate in templates/madara; do
+            echo "::group::$crate"
+            (cd "$crate" && cargo fmt --check) || fail "$crate" "Formatação" "Rode cargo fmt em $crate."
+            (cd "$crate" && cargo clippy --target wasm32-unknown-unknown -- -D warnings) || fail "$crate" "Clippy" "Corrija os avisos do clippy em $crate."
+            echo "::endgroup::"
+          done
+
+          exit "$failed"
+
+  build:
+    name: Empacotar e publicar
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Rust
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            sources/*/target
+          key: ${{ runner.os }}-cargo-build-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-build-
+
+      - uses: ./.github/actions/install-aidoku
+        with:
+          packages: aidoku-cli
+
+      - name: Package sources
         run: |
-          aidoku build sources/*/package.aix --name "Aidoku PT-BR Sources"
+          set -euo pipefail
+          for source in sources/*; do
+            [[ -f "$source/Cargo.toml" ]] || continue
+            echo "::group::Packaging $source"
+            (cd "$source" && aidoku package)
+            echo "::endgroup::"
+          done
+
+      # `aidoku package` aceita source.json/filters.json inválidos: o verify é quem barra.
+      - name: Verify packages
+        run: aidoku verify sources/*/package.aix
+
+      - name: Build source list
+        run: aidoku build sources/*/package.aix --name "Aidoku PT-BR Sources"
+
       - name: Deploy to GitHub Pages
         uses: JamesIves/github-pages-deploy-action@v4.7.2
-        if: ${{ github.ref == 'refs/heads/main' }}
+        if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
         with:
           branch: gh-pages
           folder: public
@@ -61,3 +141,11 @@ jobs:
           git-config-email: github-actions[bot]@users.noreply.github.com
           commit-message: Update source list
           single-commit: true
+
+      - name: Upload packages
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: public/sources/*.aix
+          if-no-files-found: ignore
