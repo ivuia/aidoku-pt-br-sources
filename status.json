@@ -1,0 +1,14 @@
+{
+	"pt-br.lermangas": {
+		"status": "indisponivel",
+		"nota": "O site está fora do ar (erro 522 da Cloudflare)."
+	},
+	"pt-br.ninjacomics": {
+		"status": "indisponivel",
+		"nota": "O site está fora do ar (a hospedagem bloqueia o acesso e a lista de mangás não existe mais)."
+	},
+	"pt-br.tsundoku": {
+		"status": "instavel",
+		"nota": "Funciona, mas a leitura ainda tem problemas."
+	}
+}
