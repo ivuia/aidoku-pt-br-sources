@@ -239,6 +239,30 @@ main p code {
   color: #ef4444;
 }
 
+.badge-nsfw {
+  background: rgba(217, 70, 239, 0.2);
+  color: #e879f9;
+}
+
+.badge-off {
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+  cursor: help;
+}
+
+.badge-warn {
+  background: rgba(234, 179, 8, 0.2);
+  color: #facc15;
+  cursor: help;
+}
+
+/* Fonte marcada como indisponível em status.json */
+#source-list ul li.unavailable img,
+#source-list ul li.unavailable .source-url,
+#source-list ul li.unavailable .download-btn {
+  opacity: 0.4;
+}
+
 /* GITHUB */
 .social {
   position: fixed;

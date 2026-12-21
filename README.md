@@ -8,16 +8,16 @@ Fontes em português brasileiro para o [Aidoku](https://aidoku.app/), compiladas
 | ------------------- | ------------ | ------ | ------ | -------------------------------------------------------------- |
 | `pt-br.mangaflix`   | MangaFlix    | v5     | pt-BR  | ![estável](https://img.shields.io/badge/estável-green)         |
 | `pt-br.tsundoku`    | Tsundoku     | v10    | pt-BR  | ![estável](https://img.shields.io/badge/estável-green)         |
-| `pt-br.ninjacomics` | Ninja Comics | v3     | pt-BR  | ![em teste](https://img.shields.io/badge/em%20teste-yellow)    |
+| `pt-br.ninjacomics` | Ninja Comics | v3     | pt-BR  | ![indisponível](https://img.shields.io/badge/indisponível-red) |
 | `pt-br.lermangas`   | Ler Mangas   | v3     | pt-BR  | ![indisponível](https://img.shields.io/badge/indisponível-red) |
-| `pt-br.mangalivre`  | Manga Livre  | v1     | pt-BR  | ![em teste](https://img.shields.io/badge/em%20teste-yellow)    |
+| `pt-br.mangalivre`  | Manga Livre  | v2     | pt-BR  | ![em teste](https://img.shields.io/badge/em%20teste-yellow)    |
 | `pt-br.mangafire`   | MangaFire    | v1     | pt-BR  | ![em teste](https://img.shields.io/badge/em%20teste-yellow)    |
-| `pt-br.mangadash`   | MangáDash    | v1     | pt-BR  | ![em teste](https://img.shields.io/badge/em%20teste-yellow)    |
+| `pt-br.mangadash`   | MangáDash    | v2     | pt-BR  | ![em teste](https://img.shields.io/badge/em%20teste-yellow)    |
 
 - **estável**: funcionando e testada no app.
 - **em teste**: corrigida e verificada contra o site, aguardando teste no app.
 - **instável**: funciona parcialmente.
-- **indisponível**: site fora do ar ou fonte não funcional (Ler Mangas: servidor do site retornando erro 522/523).
+- **indisponível**: site fora do ar ou fonte não funcional (Ler Mangas: servidor do site retornando erro 522/523; Ninja Comics: hospedagem bloqueando o acesso).
 
 ## Como usar
 

@@ -1,9 +1,19 @@
 // A lista de fontes é montada a partir do index.min.json que o build publica,
 // então versões, ícones e links de download nunca ficam desatualizados.
 
+// Selos por classificação do source.json (contentRating): 0 livre, 1 sugestivo, 2 adulto.
 const BADGES = {
-  1: { text: "17+", className: "badge-17" },
-  2: { text: "18+", className: "badge-18" },
+  1: [{ text: "17+", className: "badge-17" }],
+  2: [
+    { text: "18+", className: "badge-18" },
+    { text: "NSFW", className: "badge-nsfw" },
+  ],
+};
+
+// Status escritos à mão em status.json (ex.: site fora do ar).
+const STATUS_LABELS = {
+  indisponivel: { text: "Indisponível", className: "badge-off" },
+  instavel: { text: "Instável", className: "badge-warn" },
 };
 
 function updateCount(n) {
@@ -23,8 +33,9 @@ function element(tag, className, text) {
   return el;
 }
 
-function renderSource(source) {
+function renderSource(source, status) {
   const li = document.createElement("li");
+  if (status?.status === "indisponivel") li.classList.add("unavailable");
 
   const icon = element("img");
   icon.src = source.iconURL;
@@ -35,9 +46,14 @@ function renderSource(source) {
   const info = document.createElement("div");
   const name = element("span", "source-name", source.name + " ");
   name.append(element("span", "source-version", "v" + source.version));
-  const badge = BADGES[source.contentRating];
-  if (badge) {
+  for (const badge of BADGES[source.contentRating] || []) {
     name.append(" ", element("span", "badge " + badge.className, badge.text));
+  }
+  const label = status && STATUS_LABELS[status.status];
+  if (label) {
+    const statusBadge = element("span", "badge " + label.className, label.text);
+    if (status.nota) statusBadge.title = status.nota;
+    name.append(" ", statusBadge);
   }
   info.append(name);
 
@@ -85,14 +101,20 @@ async function loadSources() {
   const list = document.getElementById("sources");
   showMessage("Carregando fontes…");
   try {
-    const response = await fetch("index.min.json", { cache: "no-cache" });
+    const [response, statuses] = await Promise.all([
+      fetch("index.min.json", { cache: "no-cache" }),
+      // O status é opcional: sem ele a lista aparece normalmente.
+      fetch("status.json", { cache: "no-cache" })
+        .then((r) => (r.ok ? r.json() : {}))
+        .catch(() => ({})),
+    ]);
     if (!response.ok) throw new Error("HTTP " + response.status);
     const data = await response.json();
     const sources = (data.sources || [])
       .slice()
       .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 
-    list.replaceChildren(...sources.map(renderSource));
+    list.replaceChildren(...sources.map((source) => renderSource(source, statuses[source.id])));
     lucide.createIcons();
     filterSources();
   } catch (error) {

@@ -1,0 +1,38 @@
+{
+	"pt-br.lermangas": {
+		"name": "Ler Mangas",
+		"url": "https://lermangas.me/manga/?m_orderby=latest",
+		"html": "page-item-detail"
+	},
+	"pt-br.mangadash": {
+		"name": "MangáDash",
+		"url": "https://mangadash.net/api/mangas/list?page=1&sort=recentes",
+		"json": "items"
+	},
+	"pt-br.mangafire": {
+		"name": "MangaFire",
+		"url": "https://mangafire.to/",
+		"html": "/polyfill-",
+		"comment": "A API exige assinatura feita no app; aqui só conferimos que a página traz o script de onde a fonte tira as chaves."
+	},
+	"pt-br.mangaflix": {
+		"name": "MangaFlix",
+		"url": "https://api.mangaflix.net/v1/search/mangas?query=one",
+		"json": "data.works"
+	},
+	"pt-br.mangalivre": {
+		"name": "Manga Livre",
+		"url": "https://mangalivre.to/manga/?m_orderby=latest",
+		"html": "page-item-detail"
+	},
+	"pt-br.ninjacomics": {
+		"name": "Ninja Comics",
+		"url": "https://ninjacomics.xyz/manga/?m_orderby=latest",
+		"html": "page-item-detail"
+	},
+	"pt-br.tsundoku": {
+		"name": "Tsundoku",
+		"url": "https://tsundoku.com.br/mangas/",
+		"html": "class=\"bsx\""
+	}
+}

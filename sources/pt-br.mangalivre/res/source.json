@@ -2,9 +2,9 @@
 	"info": {
 		"id": "pt-br.mangalivre",
 		"name": "Manga Livre",
-		"version": 1,
+		"version": 2,
 		"url": "https://mangalivre.to",
-		"contentRating": 1,
+		"contentRating": 2,
 		"languages": ["pt-BR"],
 		"minAppVersion": "0.7.1"
 	},

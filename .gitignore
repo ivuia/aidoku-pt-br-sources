@@ -6,6 +6,7 @@
 public/icons/
 public/sources/
 public/*.json
+!public/status.json
 
 sources/*/target
 sources/*/public

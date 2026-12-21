@@ -2,9 +2,9 @@
 	"info": {
 		"id": "pt-br.mangadash",
 		"name": "MangáDash",
-		"version": 1,
+		"version": 2,
 		"url": "https://mangadash.net",
-		"contentRating": 1,
+		"contentRating": 2,
 		"languages": ["pt-BR"],
 		"minAppVersion": "0.7.1"
 	},
