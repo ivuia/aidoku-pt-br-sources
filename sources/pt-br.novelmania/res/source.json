@@ -1,0 +1,16 @@
+{
+	"info": {
+		"id": "pt-br.novelmania",
+		"name": "Novel Mania",
+		"version": 1,
+		"url": "https://novelmania.com.br",
+		"contentRating": 1,
+		"languages": ["pt-BR"],
+		"minAppVersion": "0.7.1"
+	},
+	"listings": [
+		{ "id": "atualizadas", "name": "Últimas atualizações" },
+		{ "id": "populares", "name": "Mais populares" },
+		{ "id": "novidades", "name": "Novidades" }
+	]
+}

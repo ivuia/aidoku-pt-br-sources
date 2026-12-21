@@ -13,6 +13,7 @@ Fontes em português brasileiro para o [Aidoku](https://aidoku.app/), compiladas
 | `pt-br.mangalivre`  | Manga Livre  | v3     | pt-BR  | ![estável](https://img.shields.io/badge/estável-green)         |
 | `pt-br.mangafire`   | MangaFire    | v1     | pt-BR  | ![estável](https://img.shields.io/badge/estável-green)         |
 | `pt-br.mangadash`   | MangáDash    | v2     | pt-BR  | ![estável](https://img.shields.io/badge/estável-green)         |
+| `pt-br.novelmania`  | Novel Mania  | v1     | pt-BR  | ![em teste](https://img.shields.io/badge/em%20teste-yellow)    |
 
 - **estável**: funcionando e testada no app.
 - **em teste**: corrigida e verificada contra o site, aguardando teste no app.

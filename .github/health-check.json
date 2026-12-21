@@ -30,6 +30,11 @@
 		"url": "https://ninjacomics.xyz/manga/?m_orderby=latest",
 		"html": "page-item-detail"
 	},
+	"pt-br.novelmania": {
+		"name": "Novel Mania",
+		"url": "https://novelmania.com.br/api/novels?items=1",
+		"json": "data"
+	},
 	"pt-br.tsundoku": {
 		"name": "Tsundoku",
 		"url": "https://tsundoku.com.br/mangas/",
