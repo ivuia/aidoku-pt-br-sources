@@ -54,6 +54,10 @@ jobs:
           key: ${{ runner.os }}-cargo-check-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: ${{ runner.os }}-cargo-check-
 
+      # O aidoku-test-runner depende da fontconfig do sistema para compilar.
+      - name: Install system libraries
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libfontconfig1-dev
+
       - uses: ./.github/actions/install-aidoku
         with:
           packages: aidoku-test-runner
