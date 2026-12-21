@@ -29,6 +29,9 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  # Versão fixa: um Rust novo traz regras novas do clippy e quebraria o build sem aviso.
+  # Para atualizar, mude aqui e rode o clippy localmente com a mesma versão.
+  RUST_VERSION: "1.100.1"
 
 jobs:
   check:
@@ -39,6 +42,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
+          toolchain: ${{ env.RUST_VERSION }}
           targets: wasm32-unknown-unknown
           components: clippy, rustfmt
 
@@ -101,6 +105,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
+          toolchain: ${{ env.RUST_VERSION }}
           targets: wasm32-unknown-unknown
 
       - name: Cache Rust

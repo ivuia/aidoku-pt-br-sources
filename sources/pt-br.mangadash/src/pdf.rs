@@ -497,7 +497,7 @@ impl<'a> Document<'a> {
 	fn catalog(&self) -> PdfResult<Dict> {
 		// O catálogo é o último objeto `/Type /Catalog` (atualizações incrementais vêm depois).
 		let mut found = None;
-		for (&num, _) in self.offsets.iter() {
+		for &num in self.offsets.keys() {
 			if let Ok(Loaded {
 				value: Obj::Dict(d),
 				..

@@ -124,7 +124,7 @@ impl Source for MangaFlix {
 				}
 				let cover = item.poster.and_then(|p| p.default_url);
 				entries.push(Manga {
-					url: Some(format!("{}/br/manga/{}", BASE_URL, &item._id)),
+					url: Some(format!("{}/br/manga/{}", BASE_URL, item._id)),
 					key: item._id,
 					title: item.name,
 					cover,
@@ -178,7 +178,7 @@ impl Source for MangaFlix {
 					key: key.clone(),
 					title,
 					cover,
-					url: Some(format!("{}/br/manga/{}", BASE_URL, &key)),
+					url: Some(format!("{}/br/manga/{}", BASE_URL, key)),
 					..Default::default()
 				});
 			}
@@ -198,7 +198,7 @@ impl Source for MangaFlix {
 		needs_details: bool,
 		needs_chapters: bool,
 	) -> Result<Manga> {
-		let url = format!("{}/v1/mangas/{}", API_URL, &manga.key);
+		let url = format!("{}/v1/mangas/{}", API_URL, manga.key);
 		let response = request(&url)?.send()?;
 		let data: MangaResponse = response.get_json_owned()?;
 		let manga_data = data.data;
@@ -209,7 +209,7 @@ impl Source for MangaFlix {
 			manga.cover = manga_data.poster.and_then(|p| p.default_url);
 			// A API não expõe o status da obra.
 			manga.status = MangaStatus::Unknown;
-			manga.url = Some(format!("{}/br/manga/{}", BASE_URL, &manga.key));
+			manga.url = Some(format!("{}/br/manga/{}", BASE_URL, manga.key));
 
 			let mut tags: Vec<String> = Vec::new();
 			if let Some(genres) = manga_data.genres {
@@ -254,7 +254,7 @@ impl Source for MangaFlix {
 	}
 
 	fn get_page_list(&self, _manga: Manga, chapter: Chapter) -> Result<Vec<Page>> {
-		let url = format!("{}/v1/chapters/{}", API_URL, &chapter.key);
+		let url = format!("{}/v1/chapters/{}", API_URL, chapter.key);
 		let response = request(&url)?.send()?;
 		let data: PagesResponse = response.get_json_owned()?;
 
@@ -265,7 +265,7 @@ impl Source for MangaFlix {
 			}
 		}
 
-		pages.sort_by(|a, b| a.0.cmp(&b.0));
+		pages.sort_by_key(|a| a.0);
 
 		Ok(pages
 			.into_iter()
