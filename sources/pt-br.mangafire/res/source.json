@@ -1,0 +1,11 @@
+{
+	"info": {
+		"id": "pt-br.mangafire",
+		"name": "MangaFire",
+		"version": 1,
+		"url": "https://mangafire.to",
+		"contentRating": 1,
+		"languages": ["pt-BR"],
+		"minAppVersion": "0.7.1"
+	}
+}

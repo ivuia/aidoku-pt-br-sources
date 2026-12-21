@@ -1,0 +1,312 @@
+[
+	{
+		"type": "text",
+		"id": "author",
+		"title": "Autor",
+		"placeholder": "Nome do autor"
+	},
+	{
+		"type": "text",
+		"id": "artist",
+		"title": "Artista",
+		"placeholder": "Nome do artista"
+	},
+	{
+		"type": "sort",
+		"title": "Ordenar",
+		"canAscend": false,
+		"options": [
+			"Mais relevante",
+			"Atualização mais recente",
+			"Adicionados recentemente",
+			"Título (A–Z)",
+			"Título (Z–A)",
+			"Ano (mais novo)",
+			"Ano (mais antigo)",
+			"Melhor avaliados",
+			"Ranking",
+			"Em alta",
+			"Mais vistos · 7 dias",
+			"Mais vistos · 30 dias",
+			"Mais vistos · sempre",
+			"Mais seguidos"
+		],
+		"default": {
+			"index": 1,
+			"ascending": false
+		}
+	},
+	{
+		"type": "multi-select",
+		"id": "types[]",
+		"title": "Tipo",
+		"options": [
+			"Mangá",
+			"Manhwa",
+			"Manhua",
+			"Outro"
+		],
+		"ids": [
+			"manga",
+			"manhwa",
+			"manhua",
+			"other"
+		]
+	},
+	{
+		"type": "multi-select",
+		"id": "content_ratings[]",
+		"title": "Classificação",
+		"options": [
+			"Livre",
+			"Sugestivo",
+			"Erótico",
+			"Pornográfico"
+		],
+		"ids": [
+			"safe",
+			"suggestive",
+			"erotica",
+			"pornographic"
+		]
+	},
+	{
+		"type": "multi-select",
+		"id": "genres",
+		"title": "Gêneros",
+		"isGenre": true,
+		"canExclude": true,
+		"options": [
+			"Action",
+			"Adult",
+			"Adventure",
+			"Boys Love",
+			"Comedy",
+			"Crime",
+			"Drama",
+			"Ecchi",
+			"Fantasy",
+			"Girls Love",
+			"Hentai",
+			"Historical",
+			"Horror",
+			"Isekai",
+			"Magical Girls",
+			"Mature",
+			"Mecha",
+			"Medical",
+			"Mystery",
+			"Philosophical",
+			"Psychological",
+			"Romance",
+			"Sci-Fi",
+			"Slice of Life",
+			"Smut",
+			"Sports",
+			"Superhero",
+			"Thriller",
+			"Tragedy",
+			"Wuxia"
+		],
+		"ids": [
+			"1",
+			"268929",
+			"78",
+			"4",
+			"5",
+			"268921",
+			"6",
+			"7",
+			"79",
+			"9",
+			"268930",
+			"268922",
+			"530",
+			"13",
+			"268923",
+			"268931",
+			"19",
+			"268924",
+			"22",
+			"268925",
+			"536",
+			"26",
+			"28",
+			"538",
+			"268932",
+			"34",
+			"268926",
+			"38",
+			"268927",
+			"268928"
+		]
+	},
+	{
+		"type": "select",
+		"id": "genres_mode",
+		"title": "Modo dos gêneros",
+		"options": [
+			"Todos",
+			"Qualquer um"
+		],
+		"ids": [
+			"and",
+			"or"
+		],
+		"default": "and",
+		"hideFromHeader": true
+	},
+	{
+		"type": "multi-select",
+		"id": "theme_ids[]",
+		"title": "Temas",
+		"isGenre": true,
+		"canExclude": false,
+		"options": [
+			"Aliens",
+			"Animals",
+			"Cooking",
+			"Crossdressing",
+			"Delinquents",
+			"Demons",
+			"Genderswap",
+			"Ghosts",
+			"Gyaru",
+			"Harem",
+			"Incest",
+			"Loli",
+			"Mafia",
+			"Magic",
+			"Martial Arts",
+			"Military",
+			"Monster Girls",
+			"Monsters",
+			"Music",
+			"Ninja",
+			"Office Workers",
+			"Police",
+			"Post-Apocalyptic",
+			"Reincarnation",
+			"Reverse Harem",
+			"Samurai",
+			"School Life",
+			"Shota",
+			"Supernatural",
+			"Survival",
+			"Time Travel",
+			"Traditional Games",
+			"Vampires",
+			"Video Games",
+			"Villainess",
+			"Virtual Reality",
+			"Zombies"
+		],
+		"ids": [
+			"268933",
+			"268934",
+			"268935",
+			"268936",
+			"268937",
+			"268938",
+			"268939",
+			"268940",
+			"268941",
+			"268942",
+			"268943",
+			"268944",
+			"268945",
+			"268946",
+			"268947",
+			"268948",
+			"268949",
+			"268950",
+			"268951",
+			"268952",
+			"268953",
+			"268954",
+			"268955",
+			"268956",
+			"268957",
+			"268958",
+			"268959",
+			"268960",
+			"268961",
+			"268962",
+			"268963",
+			"268964",
+			"268965",
+			"268966",
+			"268967",
+			"268968",
+			"268969"
+		]
+	},
+	{
+		"type": "select",
+		"id": "theme_mode",
+		"title": "Modo dos temas",
+		"options": [
+			"Todos",
+			"Qualquer um"
+		],
+		"ids": [
+			"and",
+			"or"
+		],
+		"default": "and",
+		"hideFromHeader": true
+	},
+	{
+		"type": "multi-select",
+		"id": "demographics[]",
+		"title": "Demografia",
+		"isGenre": true,
+		"canExclude": false,
+		"options": [
+			"Josei",
+			"Kodomo",
+			"Seinen",
+			"Shoujo",
+			"Shounen"
+		],
+		"ids": [
+			"268919",
+			"340652",
+			"268920",
+			"268917",
+			"268918"
+		]
+	},
+	{
+		"type": "multi-select",
+		"id": "statuses[]",
+		"title": "Status",
+		"options": [
+			"Em lançamento",
+			"Finalizado",
+			"Em hiato",
+			"Cancelado",
+			"Não lançado"
+		],
+		"ids": [
+			"releasing",
+			"finished",
+			"on_hiatus",
+			"discontinued",
+			"not_yet_released"
+		]
+	},
+	{
+		"type": "range",
+		"id": "year",
+		"title": "Ano de lançamento",
+		"min": 0,
+		"decimal": false
+	},
+	{
+		"type": "text",
+		"id": "minchap",
+		"title": "Mínimo de capítulos",
+		"placeholder": "Qualquer"
+	}
+]

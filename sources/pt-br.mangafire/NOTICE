@@ -1,0 +1,12 @@
+Esta fonte é derivada de `sources/multi.mangafire` do repositório
+Aidoku-Community/sources (https://github.com/Aidoku-Community/sources),
+commit da20b33 (2026-12-20), distribuído sob a licença Apache-2.0 / MIT.
+Uma cópia da licença Apache-2.0 está em LICENSE-APACHE.
+
+A assinatura das requisições (src/vrf.rs) tem como referência o
+VrfSigner.kt de keiyoushi/extensions-source.
+
+Alterações feitas aqui:
+- id `pt-br.mangafire`, só com o idioma pt-BR (src/settings.rs fixa `pt-br`
+  em vez de ler a configuração de idiomas do app);
+- títulos da tela inicial e rótulos dos filtros traduzidos para português.
