@@ -24,6 +24,16 @@ Fontes em português brasileiro para o [Aidoku](https://aidoku.app/), compiladas
 
 Em um dispositivo com o Aidoku (0.7+) instalado, acesse a settings e, na página source lists adicione `https://ivuia.github.io/aidoku-pt-br-sources/index.min.json`.
 
+## Pedir um site novo
+
+1. Abra uma issue pelo formulário [**Pedir uma fonte nova**](https://github.com/ivuia/aidoku-pt-br-sources/issues/new?template=nova-fonte.yml).
+2. Cole o link do site e envie.
+3. Em alguns minutos, a resposta aparece nos comentários da issue.
+
+Se o site usar um tema que já conhecemos (Madara ou MangaThemesia, comuns em sites WordPress), a fonte é criada e testada automaticamente. Depois de revisada, ela entra na lista do app.
+
+Se o site usar outro tema, o pedido fica aberto para a fonte ser feita à mão.
+
 ## Disclaimer
 
 This project does not have any affiliation with the content providers nor the Aidoku application.
