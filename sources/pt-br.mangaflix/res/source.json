@@ -5,6 +5,7 @@
 		"version": 5,
 		"url": "https://mangaflix.net",
 		"contentRating": 1,
-		"languages": ["pt-BR"]
+		"languages": ["pt-BR"],
+		"minAppVersion": "0.7.1"
 	}
 }
